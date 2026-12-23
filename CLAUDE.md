@@ -64,7 +64,7 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 只有兩個接縫，都從公開介面驗證行為，期望值取自規格：
 
 1. 領域核心的 `src/domain/index.js`。時刻用 `testing.js` 的 `at('12:25')` 寫，第二個參數是過了幾天。
-2. 資料服務的 HTTP 介面（`worker/test/`，用 `service.js` 裡的函式呼叫）。
+2. 資料服務的 HTTP 介面（`worker/test/`，用 `service.js` 裡的函式呼叫）。只有開發者下 SQL 的維護動作沒有 HTTP 介面，用同一個檔案的 `clearItem` 執行 `docs/sync-service.md` 裡的那一句。
 
 畫面和同步層用真的瀏覽器檢查：手機直式 390×844 與電腦 1280×800，深色與淺色都看。
 
