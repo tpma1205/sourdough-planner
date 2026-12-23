@@ -49,6 +49,13 @@ export function formatClock(at) {
   return `${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`
 }
 
+// 日期時間輸入框（datetime-local）的文字和時刻互換，例如 2026-01-06T09:00。空白或不完整時是 NaN
+export function formatDateTime(at) {
+  const date = new Date(at)
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}T${formatClock(at)}`
+}
+export const parseDateTime = (text) => new Date(text).getTime()
+
 const NEARBY_DAYS = { '-1': '昨天', 0: '今天', 1: '明天' }
 
 // 時刻在哪一天：昨天、今天、明天，其他寫日期，例如 1 月 7 日

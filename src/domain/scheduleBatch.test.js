@@ -24,6 +24,22 @@ test('排定後是待開工：還沒有目前階段，不會自己開工', () =>
   expect(batchStatus(batch)).toBe('waiting')
 })
 
+test('待開工時倒數離建議開工和最晚開工還有多久，過了是負數', () => {
+  const { batch } = scheduled()
+  const MINUTE = 60_000
+
+  expect(startTimes(batch, at('08:00'))).toMatchObject({
+    untilSuggested: 265 * MINUTE, untilLatest: 385 * MINUTE, targetAt: at('09:00', 1),
+  })
+  expect(startTimes(batch, at('12:25'))).toMatchObject({ untilSuggested: 0, status: 'onTime' })
+  expect(startTimes(batch, at('13:00'))).toMatchObject({
+    untilSuggested: -35 * MINUTE, untilLatest: 85 * MINUTE, status: 'pastSuggested',
+  })
+  expect(startTimes(batch, at('15:00'))).toMatchObject({
+    untilLatest: -35 * MINUTE, status: 'tooLate', bakedAt: at('09:35', 1), targetAt: at('09:00', 1),
+  })
+})
+
 test('待開工也佔用唯一的批次位置：不能再排定或開始另一個', () => {
   const document = scheduled()
 

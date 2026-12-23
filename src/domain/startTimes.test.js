@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { sampleRecipe, startTimes } from './index.js'
+import { defaultTarget, sampleRecipe, startTimes } from './index.js'
 
 // '12:25' → 出爐前一天的時刻；第二個參數是過了幾天
 const at = (clock, days = 0) => {
@@ -91,4 +91,16 @@ test('比最早開工時間還早就開工：冷藏最長也等不到目標，�
   expect(startTimes({ recipe, targetAt: at('09:00', 1) }, at('10:00'))).toMatchObject({
     status: 'onTime', bakedAt: at('08:35', 1),
   })
+})
+
+test('預設的目標出爐時間：照建議開工還來得及的第一個整點', () => {
+  // 整點以裝置時區為準，所以用裝置時區建立
+  const local = (day, hours, minutes, seconds = 0) => new Date(2026, 0, day, hours, minutes, seconds).getTime()
+
+  expect(defaultTarget(sampleRecipe(), local(5, 12, 25))).toBe(local(6, 9, 0))
+  expect(defaultTarget(sampleRecipe(), local(5, 12, 25, 1))).toBe(local(6, 10, 0))
+  expect(defaultTarget(sampleRecipe(), local(5, 2, 40))).toBe(local(6, 0, 0))
+  // 冷藏 8–10 小時，總共 15 小時 35 分
+  const quick = recipeWith({ coldProof: { minMinutes: 480, maxMinutes: 600 } })
+  expect(defaultTarget(quick, local(5, 12, 25))).toBe(local(6, 4, 0))
 })
