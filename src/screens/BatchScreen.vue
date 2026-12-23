@@ -1,12 +1,15 @@
 <script setup>
-// 首頁就是批次：沒有批次時選配方開始，進行中顯示目前階段，冷卻完成後收尾。
+// 首頁就是批次：沒有批次時選配方開始，待開工時等按下開始，進行中顯示目前階段，冷卻完成後收尾。
 import { computed, watch } from 'vue'
-import { batchStatus, completeStage, endBatch, finishBatch, originalRecipe, startBatch } from '../domain/index.js'
+import {
+  batchStatus, completeStage, endBatch, finishBatch, originalRecipe, scheduleBatch, startBatch, startScheduledBatch,
+} from '../domain/index.js'
 import { useNow } from '../composables/useNow.js'
 import { useDocument } from '../sync/useDocument.js'
 import BatchFinishing from '../components/BatchFinishing.vue'
 import BatchRunning from '../components/BatchRunning.vue'
 import BatchStart from '../components/BatchStart.vue'
+import BatchWaiting from '../components/BatchWaiting.vue'
 
 const { doc, update } = useDocument()
 const { now, tick } = useNow()
@@ -25,13 +28,16 @@ async function act(change) {
 }
 
 const start = (recipeId) => act((document, at) => startBatch(document, recipeId, at))
+const schedule = (recipeId, targetAt) => act((document, at) => scheduleBatch(document, recipeId, targetAt, at))
+const startScheduled = () => act(startScheduledBatch)
 const complete = () => act(completeStage)
 const end = () => act((document) => endBatch(document))
 const finish = (bakedPerLoaf) => act((document) => finishBatch(document, bakedPerLoaf))
 </script>
 
 <template>
-  <BatchStart v-if="status === 'none'" :recipes="doc.recipes" :now="now" @start="start" />
+  <BatchStart v-if="status === 'none'" :recipes="doc.recipes" :now="now" @start="start" @schedule="schedule" />
+  <BatchWaiting v-else-if="status === 'waiting'" :batch="doc.batch" :now="now" @start="startScheduled" @cancel="end" />
   <BatchRunning v-else-if="status === 'running'" :batch="doc.batch" :now="now" @complete="complete" @abandon="end" />
   <BatchFinishing v-else :batch="doc.batch" :original="originalRecipe(doc)" @finish="finish" />
 </template>
