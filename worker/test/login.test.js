@@ -1,6 +1,6 @@
 import { reset } from 'cloudflare:test'
 import { afterEach, expect, test, vi } from 'vitest'
-import { PASSWORD, call, clearItem, logIn, read, setUp, write } from './service.js'
+import { PASSWORD, call, clearItem, clearTokens, logIn, read, setUp, write } from './service.js'
 
 afterEach(async () => {
   vi.useRealTimers()
@@ -32,10 +32,15 @@ test('還沒設定密碼時不能登入', async () => {
   expect(await logIn()).toMatchObject({ status: 409, body: { error: 'not-configured' } })
 })
 
-// 時鐘停在這個時刻，直到再設定一次
+// 時鐘停在 2027 年 1 月的這個時刻，直到再設定一次
 const setClock = (time) => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(`2027-01-${time}Z`))
+}
+// 時鐘停在開始後的第幾天，可以有小數
+const setDay = (day) => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(Date.UTC(2027, 0, 1) + day * 86_400_000)
 }
 
 test('連續輸錯 5 次，暫停登入 15 分鐘，已登入的裝置不受影響', async () => {
@@ -131,4 +136,40 @@ test('登出後憑證失效，其他裝置不受影響', async () => {
 
   expect((await read(token)).status).toBe(401)
   expect((await read(other)).status).toBe(200)
+})
+
+test('憑證 90 天沒有用就失效，要重新登入；資料不變', async () => {
+  setDay(0)
+  const { token, document } = (await setUp()).body
+
+  setDay(89.9)
+  expect((await read((await logIn()).body.token)).status).toBe(200) // 別的裝置有在用，不算這一台的
+  setDay(90)
+  expect((await read(token)).status).toBe(401)
+  expect((await write(token, document)).status).toBe(401)
+
+  expect((await logIn()).body.document).toEqual(document)
+})
+
+test('一直有在用的憑證不會過期，讀取和寫入都算', async () => {
+  setDay(0)
+  const { token, document } = (await setUp()).body
+
+  setDay(80)
+  expect((await read(token)).status).toBe(200)
+  setDay(160)
+  expect((await write(token, document)).status).toBe(200)
+  setDay(240)
+  expect((await read(token)).status).toBe(200)
+})
+
+test('開發者讓所有裝置登出後，用原本的密碼重新登入，資料不變', async () => {
+  const { token, document } = (await setUp()).body
+  const other = (await logIn()).body.token
+
+  await clearTokens()
+
+  expect((await read(token)).status).toBe(401)
+  expect((await read(other)).status).toBe(401)
+  expect((await logIn()).body.document).toEqual(document)
 })

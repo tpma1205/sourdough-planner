@@ -1,5 +1,5 @@
 // 從 HTTP 介面呼叫資料服務。測試只用這裡的函式，不碰裡面的儲存；
-// 唯一的例外是 clearItem：開發者直接下 SQL 的維護動作沒有 HTTP 介面。
+// 例外是 clearItem 和 clearTokens：開發者直接下 SQL 的維護動作沒有 HTTP 介面。
 import { listDurableObjectIds, runInDurableObject } from 'cloudflare:test'
 import { env, exports } from 'cloudflare:workers'
 import { initialDocument } from '../../src/domain/index.js'
@@ -49,9 +49,11 @@ export const read = (token) => call('GET', '/document', { token })
 
 export const logIn = (password = PASSWORD) => call('POST', '/login', { body: { password } })
 
-// 執行 docs/sync-service.md 裡的那一句 SQL。name 是 password 或 attempts
-export const clearItem = (name) => runInDurableObject(env.STORE.getByName('main'), (_, { storage }) => {
-  storage.sql.exec(`DELETE FROM items WHERE name = '${name}'`)
-})
+// 執行 docs/sync-service.md 裡的那一句 SQL
+const maintain = (sql) => runInDurableObject(env.STORE.getByName('main'), (_, { storage }) => { storage.sql.exec(sql) })
+
+export const clearItem = (name) => maintain(`DELETE FROM items WHERE name = '${name}'`) // password 或 attempts
+
+export const clearTokens = () => maintain('DELETE FROM tokens')
 
 export const write = (token, document) => call('PUT', '/document', { token, body: document })

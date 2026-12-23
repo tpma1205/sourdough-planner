@@ -7,6 +7,9 @@ const MIN_PASSWORD_LENGTH = 8
 const MAX_FAILURES = 5
 const LOCK_MINUTES = 15 // 輸錯的次數也只記這麼久，從最後一次起算
 
+const DAY = 24 * 60 * MINUTE
+const TOKEN_LIFE = 90 * DAY // 憑證這麼久沒有用就失效
+
 const NO_ATTEMPTS = { failures: 0, expiresAt: 0 }
 
 const NOT_LOGGED_IN = { status: 401, body: { error: 'not-logged-in' } }
@@ -23,7 +26,7 @@ export class Store extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS items (name TEXT PRIMARY KEY, value TEXT NOT NULL)')
-    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS tokens (hash TEXT PRIMARY KEY)')
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS tokens (hash TEXT PRIMARY KEY, used_at INTEGER NOT NULL)')
   }
 
   status() {
@@ -62,9 +65,15 @@ export class Store extends DurableObject {
     return { status: 401, body: { error: 'wrong-password' } }
   }
 
-  // 讀取請求的內容之前先問一次；read 和 write 自己還會再檢查
+  // 讀取請求的內容之前先問一次；read 和 write 自己還會再檢查。
+  // 有在用的憑證就往後延，一天最多記一次，每 15 秒的讀取才不會用掉每天的寫入上限
   isLoggedIn(token) {
-    return this.ctx.storage.sql.exec('SELECT 1 FROM tokens WHERE hash = ?', hashToken(token)).toArray().length > 0
+    const { sql } = this.ctx.storage
+    const [hash, now] = [hashToken(token), Date.now()]
+    const [found] = sql.exec('SELECT used_at FROM tokens WHERE hash = ? AND used_at > ?', hash, now - TOKEN_LIFE).toArray()
+    if (!found) return false
+    if (now - found.used_at >= DAY) sql.exec('UPDATE tokens SET used_at = ? WHERE hash = ?', now, hash)
+    return true
   }
 
   logOut(token) {
@@ -87,8 +96,10 @@ export class Store extends DurableObject {
   }
 
   #enter() {
-    const token = randomBytes(32).toString('base64url')
-    this.ctx.storage.sql.exec('INSERT INTO tokens (hash) VALUES (?)', hashToken(token))
+    const { sql } = this.ctx.storage
+    const [token, now] = [randomBytes(32).toString('base64url'), Date.now()]
+    sql.exec('DELETE FROM tokens WHERE used_at <= ?', now - TOKEN_LIFE)
+    sql.exec('INSERT INTO tokens (hash, used_at) VALUES (?, ?)', hashToken(token), now)
     return { status: 200, body: { token, document: this.#get('document') } }
   }
 
