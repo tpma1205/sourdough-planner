@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { currentStage, formatCountdown, formatDuration, formatOverdue, listIngredients } from '../domain/index.js'
-import AbandonBatch from './AbandonBatch.vue'
+import { useConfirm } from '../composables/useConfirm.js'
 import ActionButton from './ActionButton.vue'
 import BatchTimetable from './BatchTimetable.vue'
 import IngredientList from './IngredientList.vue'
@@ -10,6 +10,7 @@ import ReadoutLayout from './ReadoutLayout.vue'
 const props = defineProps({
   batch: { type: Object, required: true },
   now: { type: Number, required: true },
+  saving: { type: Array, required: true }, // 按下後還沒存好的，每項的 minutes 是要加的分鐘
 })
 const emit = defineEmits(['complete', 'adjust', 'undo', 'abandon']) // adjust 帶著要加的分鐘，減少是負的
 
@@ -31,6 +32,19 @@ const temperature = computed(() => {
   return min === max ? min : `${min}–${max}`
 })
 const ingredients = computed(() => listIngredients(props.batch.recipe))
+const savingText = computed(() => {
+  if (!props.saving.length) return ''
+  const minutes = props.saving.reduce((total, press) => total + press.minutes, 0)
+  return minutes ? `正在儲存：${minutes > 0 ? '加' : '減'} ${Math.abs(minutes)} 分鐘` : '正在儲存'
+})
+
+const ask = useConfirm()
+async function confirmAbandon() {
+  const confirmed = await ask({
+    title: '要放棄這個批次嗎？', text: '目前的進度會清掉，無法復原。', cancel: '繼續批次', action: '放棄批次',
+  })
+  if (confirmed) emit('abandon')
+}
 </script>
 
 <template>
@@ -66,6 +80,7 @@ const ingredients = computed(() => listIngredients(props.batch.recipe))
         </p>
       </div>
       <ActionButton @click="emit('complete')">完成</ActionButton>
+      <p class="saving" role="status">{{ savingText }}</p>
       <div class="corrections">
         <ActionButton variant="quiet" :disabled="stage.remaining <= 0" @click="emit('adjust', -5)">減 5 分鐘</ActionButton>
         <ActionButton variant="quiet" @click="emit('adjust', 5)">加 5 分鐘</ActionButton>
@@ -82,7 +97,9 @@ const ingredients = computed(() => listIngredients(props.batch.recipe))
       <IngredientList :rows="ingredients" />
     </section>
 
-    <AbandonBatch @abandon="emit('abandon')" />
+    <div>
+      <ActionButton variant="danger" @click="confirmAbandon">放棄批次</ActionButton>
+    </div>
   </ReadoutLayout>
 </template>
 
@@ -113,7 +130,9 @@ h2 { margin-bottom: var(--space-2); }
   font-size: var(--text-title);
   font-weight: 600;
 }
-.corrections { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-2); }
+/* 固定的高度把完成和下面的按鈕隔開，手指沾了麵粉也不會按錯；有字時按鈕不移位 */
+.saving { display: grid; align-items: center; height: var(--space-5); font-size: var(--text-note); font-weight: 600; }
+.corrections { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .undo { grid-column: 1 / -1; }
 .needed { flex: none; display: flex; align-items: baseline; gap: var(--space-2); }
 </style>
