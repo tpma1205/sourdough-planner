@@ -26,6 +26,14 @@ export function completeStage(document, now) {
   return { ...document, batch: { ...batch, completions, adjustment: 0 } }
 }
 
+// 復原上一次的完成：退回上一個階段，起算點和調整量都和完成前一樣。第一個階段沒有可以復原的，資料文件不變
+export function undoStage(document) {
+  const { batch } = document
+  if (!batch.completions.length) return document
+  const { adjustment } = batch.completions.at(-1)
+  return { ...document, batch: { ...batch, completions: batch.completions.slice(0, -1), adjustment } }
+}
+
 // 中途放棄和收尾後結束都一樣：清掉批次，不留歷史
 export function endBatch(document) {
   return { ...document, batch: null }

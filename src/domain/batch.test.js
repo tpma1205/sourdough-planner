@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  batchStatus, completeStage, currentStage, endBatch, initialDocument, sampleRecipe, startBatch,
+  adjustStage, batchStatus, completeStage, currentStage, endBatch, initialDocument, sampleRecipe, startBatch, undoStage,
 } from './index.js'
 
 const MINUTE = 60_000
@@ -206,6 +206,40 @@ test('目前階段的調整量讓整段平移，完成時和時刻一起保存�
   const { batch } = completeStage(adjusted, at('17:40'))
   expect(batch.completions.at(-1)).toEqual({ at: at('17:40'), adjustment: 5 * MINUTE })
   expect(currentStage(batch, at('17:40'))).toMatchObject({ name: '鬆弛', minAt: at('18:00') })
+})
+
+test('復原：退回上一個階段，還原它原本的起算點和調整量', () => {
+  const salting = adjustStage(completedAt([at('13:25')]), 5, at('13:30')) // 加鹽前靜置 13:25–14:00
+  const folding = adjustStage(completeStage(salting, at('14:02')), 5, at('14:03'))
+
+  const undone = undoStage(folding)
+  expect(undone).toEqual(salting)
+  expect(currentStage(undone.batch, at('14:04'))).toMatchObject({
+    name: '加鹽前靜置', startedAt: at('13:25'), minAt: at('14:00'), remaining: -4 * MINUTE,
+  })
+
+  // 重新完成後，下一個階段從新的時刻起算，沒有留下先前的調整量
+  expect(currentStage(completeStage(undone, at('14:05')).batch, at('14:05')).remaining).toBe(30 * MINUTE)
+})
+
+test('連續復原：從待收尾一路退到第一個階段，仍是進行中的批次，之後不再變', () => {
+  const doneAt = [
+    at('13:25'), at('13:55'), at('14:25'), at('14:55'), at('15:25'), at('15:55'), at('17:55'), at('18:20'),
+    at('08:20', 1), at('08:40', 1), at('09:00', 1), at('10:10', 1),
+  ]
+  const history = [started()]
+  for (const now of doneAt) history.push(completeStage(history.at(-1), now))
+
+  let document = history.pop()
+  expect(batchStatus(document.batch)).toBe('finishing')
+  while (history.length) {
+    document = undoStage(document)
+    expect(document).toEqual(history.pop())
+    expect(batchStatus(document.batch)).toBe('running')
+  }
+
+  expect(currentStage(document.batch, at('12:30'))).toMatchObject({ name: '自解', startedAt: at('12:25') })
+  expect(undoStage(document)).toEqual(document)
 })
 
 test('動作需要材料時列出克數：加魯邦種 100 g、加鹽 10 g', () => {
