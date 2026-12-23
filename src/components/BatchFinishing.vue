@@ -8,7 +8,7 @@ const props = defineProps({
   batch: { type: Object, required: true },
   original: { type: Object, default: null }, // 原配方，已刪除時是 null
 })
-const emit = defineEmits(['finish']) // 帶著每顆實際重量，略過時是 null
+const emit = defineEmits(['finish', 'undo']) // finish 帶著每顆實際重量，略過時是 null
 
 const typed = ref('')
 const bakedPerLoaf = computed(() => (
@@ -45,6 +45,8 @@ const problem = computed(() => (
       <ActionButton type="submit" :disabled="problem !== null">結束批次</ActionButton>
       <p class="note hint">結束後清掉這個批次，不留歷史。</p>
     </form>
+
+    <ActionButton variant="quiet" @click="emit('undo')">復原上一次的完成</ActionButton>
   </ReadoutLayout>
 </template>
 

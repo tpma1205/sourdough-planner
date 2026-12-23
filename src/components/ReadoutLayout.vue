@@ -2,12 +2,13 @@
 // 首頁和配方共用的版面：主面板放現在最重要的一個數字，其餘內容接在後面。
 // 手機上下排列；電腦左右並排，主面板固定不捲動。
 // pinned：手機上主面板也釘在頂端，內容要排得夠矮。
-defineProps({ pinned: { type: Boolean, default: false } })
+// tone：主面板換底色，check、due 或 overdue；只靠顏色看不出意思，內容也要寫出來。
+defineProps({ pinned: { type: Boolean, default: false }, tone: { type: String, default: '' } })
 </script>
 
 <template>
   <div class="layout">
-    <header class="panel" :class="{ pinned }"><slot name="panel" /></header>
+    <header class="panel" :class="[tone, { pinned }]"><slot name="panel" /></header>
     <div class="content"><slot /></div>
   </div>
 </template>
@@ -18,6 +19,9 @@ defineProps({ pinned: { type: Boolean, default: false } })
   background: var(--panel);
   color: var(--on-panel);
 }
+.check { --panel: var(--panel-check); }
+.due { --panel: var(--panel-due); }
+.overdue { --panel: var(--panel-overdue); }
 .pinned {
   position: sticky;
   top: 0;

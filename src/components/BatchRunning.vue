@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { currentStage, formatCountdown, formatDuration, listIngredients } from '../domain/index.js'
+import { currentStage, formatCountdown, formatDuration, formatOverdue, listIngredients } from '../domain/index.js'
 import AbandonBatch from './AbandonBatch.vue'
 import ActionButton from './ActionButton.vue'
 import BatchTimetable from './BatchTimetable.vue'
@@ -11,11 +11,21 @@ const props = defineProps({
   batch: { type: Object, required: true },
   now: { type: Number, required: true },
 })
-const emit = defineEmits(['complete', 'abandon'])
+const emit = defineEmits(['complete', 'adjust', 'undo', 'abandon']) // adjust 帶著要加的分鐘，減少是負的
 
 const stage = computed(() => currentStage(props.batch, props.now))
-const countdown = computed(() => formatCountdown(stage.value.remaining))
-const hasRange = computed(() => stage.value.minAt !== stage.value.maxAt)
+// 該結束和可以切了沒有要數的時間，null 時改以狀態的文字當大字
+const countdown = computed(() => {
+  const { timing, remaining } = stage.value
+  if (timing === 'due' || timing === 'ready') return null
+  return timing === 'overdue' ? formatOverdue(remaining) : formatCountdown(remaining)
+})
+// 有時間範圍的階段要說明正在數哪一端
+const countsTo = computed(() => {
+  const { timing, minAt, maxAt } = stage.value
+  if (timing === 'check') return '距離最長時間'
+  return timing === 'waiting' && minAt !== maxAt ? '距離最短時間' : ''
+})
 const temperature = computed(() => {
   const { min, max } = stage.value.temperature
   return min === max ? min : `${min}–${max}`
@@ -24,15 +34,21 @@ const ingredients = computed(() => listIngredients(props.batch.recipe))
 </script>
 
 <template>
-  <ReadoutLayout>
+  <ReadoutLayout :tone="stage.timing === 'ready' ? 'check' : stage.timing">
     <template #panel>
       <div class="heading">
         <h1>{{ stage.name }}</h1>
         <p v-if="stage.fold">第 {{ stage.fold.number }} 次，共 {{ stage.fold.total }} 次</p>
       </div>
       <div class="countdown">
-        <p id="countdown-label">{{ hasRange ? '距離最短時間' : '倒數' }}</p>
-        <p class="figure" :class="{ long: countdown.length > 5 }" role="timer" aria-labelledby="countdown-label">
+        <p id="countdown-label" class="label">
+          <span class="message" :class="{ big: countdown === null }" role="status">{{ stage.message }}</span>
+          <span v-if="countsTo">{{ countsTo }}</span>
+        </p>
+        <p
+          v-if="countdown !== null"
+          class="figure" :class="{ long: countdown.length > 5 }" role="timer" aria-labelledby="countdown-label"
+        >
           {{ countdown }}
         </p>
       </div>
@@ -50,6 +66,13 @@ const ingredients = computed(() => listIngredients(props.batch.recipe))
         </p>
       </div>
       <ActionButton @click="emit('complete')">完成</ActionButton>
+      <div class="corrections">
+        <ActionButton variant="quiet" :disabled="stage.remaining <= 0" @click="emit('adjust', -5)">減 5 分鐘</ActionButton>
+        <ActionButton variant="quiet" @click="emit('adjust', 5)">加 5 分鐘</ActionButton>
+        <ActionButton v-if="batch.completions.length" class="undo" variant="quiet" @click="emit('undo')">
+          復原上一次的完成
+        </ActionButton>
+      </div>
     </section>
 
     <BatchTimetable :batch="batch" :now="now" />
@@ -69,6 +92,10 @@ const ingredients = computed(() => listIngredients(props.batch.recipe))
 
 /* 倒數撐滿主面板的寬度；滿 1 小時多了一段，字縮小 */
 .countdown { container-type: inline-size; margin: var(--space-4) 0 var(--space-3); }
+.label { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.message { font-weight: 600; }
+/* 和一行文字加倒數一樣高，狀態改變時下面的按鈕才不會移位 */
+.message.big { font-size: min(7rem, 23cqi); line-height: calc(1.5 * var(--text-body) + min(11rem, 43cqi)); }
 .countdown .figure { font-size: min(11rem, 43cqi); line-height: 1; margin-left: -0.04em; }
 .countdown .figure.long { font-size: min(11rem, 27cqi); }
 .fact { color: var(--on-panel-soft); }
@@ -86,5 +113,7 @@ h2 { margin-bottom: var(--space-2); }
   font-size: var(--text-title);
   font-weight: 600;
 }
+.corrections { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-2); }
+.undo { grid-column: 1 / -1; }
 .needed { flex: none; display: flex; align-items: baseline; gap: var(--space-2); }
 </style>

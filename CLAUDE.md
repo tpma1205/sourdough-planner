@@ -32,6 +32,7 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 - `recipes` 可以是空的：最後一份配方也能刪除，用到配方的畫面都要處理。
 - 批次只存配方副本、時刻和調整量，形狀寫在 `src/domain/batch.js` 開頭；倒數與預估一律現算，不存回去。時刻和時間長度是毫秒，流程設定的時間是分鐘。
 - 每個階段的時刻和出爐時間一律向 `estimateBatch(batch, now)` 要（`src/domain/estimate.js`），還沒開工的批次也可以。目標出爐時間讀它回傳的 `targetAt`，不直接讀 `batch.targetAt`，舊批次沒有存。
+- 目前階段的調整量只用 `adjustStage` 改（`src/domain/countdown.js`），它負責「最多減到現在」和「超時後從現在起算」。倒數的狀態和文字讀 `currentStage` 的 `timing`、`message`，畫面不自己判斷。
 - 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`；配方只存改過的部分（`recipe.stages`），編輯中的草稿則是完整的設定。
 
 ## 測試
