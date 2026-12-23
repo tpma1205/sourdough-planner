@@ -42,3 +42,18 @@ export function formatDuration(elapsed) {
   if (!hours) return `${minutes} 分`
   return minutes ? `${hours} 小時 ${minutes} 分` : `${hours} 小時`
 }
+
+// 時刻，例如 09:00。時刻一律以裝置時區顯示
+export function formatClock(at) {
+  const time = new Date(at)
+  return `${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`
+}
+
+const NEARBY_DAYS = { '-1': '昨天', 0: '今天', 1: '明天' }
+
+// 時刻在哪一天：昨天、今天、明天，其他寫日期，例如 1 月 7 日
+export function formatDay(at, now) {
+  const date = new Date(at)
+  const daysAway = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000)
+  return NEARBY_DAYS[daysAway] ?? `${date.getMonth() + 1} 月 ${date.getDate()} 日`
+}

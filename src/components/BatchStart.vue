@@ -1,11 +1,14 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { calculateRecipe, formatGrams, listIngredients } from '../domain/index.js'
+import { calculateRecipe, estimateBatch, formatClock, formatDay, formatGrams, listIngredients } from '../domain/index.js'
 import ActionButton from './ActionButton.vue'
 import IngredientList from './IngredientList.vue'
 import ReadoutLayout from './ReadoutLayout.vue'
 
-const props = defineProps({ recipes: { type: Array, required: true } })
+const props = defineProps({
+  recipes: { type: Array, required: true },
+  now: { type: Number, required: true },
+})
 const emit = defineEmits(['start'])
 
 const selectedId = ref(props.recipes[0]?.id)
@@ -13,6 +16,7 @@ const selectedId = ref(props.recipes[0]?.id)
 const recipe = computed(() => props.recipes.find(({ id }) => id === selectedId.value) ?? props.recipes[0])
 
 const doughWeight = computed(() => formatGrams(calculateRecipe(recipe.value).doughWeight))
+const bakedAt = computed(() => estimateBatch({ recipe: recipe.value }, props.now).bakedAt)
 const ingredients = computed(() => {
   const rows = listIngredients(recipe.value)
   const isMixedFirst = ({ key }) => key === 'flour' || key === 'water'
@@ -33,6 +37,10 @@ const ingredients = computed(() => {
         </select>
       </label>
       <p class="summary">{{ recipe.loaves }} 顆，麵團總重 {{ doughWeight }} g</p>
+      <div class="baked">
+        <p>預估出爐時間 <span class="day">{{ formatDay(bakedAt, now) }}</span></p>
+        <p class="figure">{{ formatClock(bakedAt) }}</p>
+      </div>
     </template>
 
     <section>
@@ -71,6 +79,11 @@ select {
 }
 select:focus-visible { outline-color: var(--on-panel); }
 .summary { margin-top: var(--space-3); color: var(--on-panel-soft); }
+
+/* 比進行中的倒數小一點，手機不捲動也按得到「現在開始」 */
+.baked { container-type: inline-size; margin-top: var(--space-3); }
+.baked .figure { font-size: min(9rem, 36cqi); line-height: 1; margin-left: -0.04em; }
+.day { font-weight: 600; }
 
 h2 { margin-bottom: var(--space-2); }
 .hint { margin-top: var(--space-2); }
