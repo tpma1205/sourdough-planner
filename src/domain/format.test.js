@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { formatGrams, formatPercent, formatSaltGrams, parseNumber, parsePercent } from './index.js'
+import {
+  formatCountdown, formatDuration, formatGrams, formatPercent, formatSaltGrams, parseNumber, parsePercent,
+} from './index.js'
 
 test('克數取整數', () => {
   expect(formatGrams(437.64)).toBe('438')
@@ -37,4 +39,24 @@ test('空白或不是數字的輸入是 NaN，不會被當成 0', () => {
 test('輸入的百分比換成比例', () => {
   expect(parsePercent('15')).toBe(0.15)
   expect(parsePercent('72.5')).toBeCloseTo(0.725)
+})
+
+test('倒數顯示到秒，滿 1 小時才顯示小時', () => {
+  expect(formatCountdown(30 * 60_000)).toBe('30:00')
+  expect(formatCountdown(65_000)).toBe('1:05')
+  expect(formatCountdown(12 * 3600_000)).toBe('12:00:00')
+  expect(formatCountdown(3600_000 + 5 * 60_000 + 9_000)).toBe('1:05:09')
+})
+
+test('倒數不足 1 秒算 1 秒，時間到了才顯示 0:00，之後停在 0:00', () => {
+  expect(formatCountdown(200)).toBe('0:01')
+  expect(formatCountdown(0)).toBe('0:00')
+  expect(formatCountdown(-90_000)).toBe('0:00')
+})
+
+test('經過的時間以小時和分表示，不足 1 分不計', () => {
+  expect(formatDuration(59_000)).toBe('0 分')
+  expect(formatDuration(35 * 60_000)).toBe('35 分')
+  expect(formatDuration(155 * 60_000 + 59_000)).toBe('2 小時 35 分')
+  expect(formatDuration(4 * 3600_000)).toBe('4 小時')
 })
