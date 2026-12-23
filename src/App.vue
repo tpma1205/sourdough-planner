@@ -1,0 +1,39 @@
+<script setup>
+import { computed, watch } from 'vue'
+import { useDocument } from './sync/useDocument.js'
+import { useRoute } from './composables/useRoute.js'
+import AppNav from './components/AppNav.vue'
+import BatchScreen from './screens/BatchScreen.vue'
+import RecipeListScreen from './screens/RecipeListScreen.vue'
+import RecipeScreen from './screens/RecipeScreen.vue'
+
+const screens = { batch: BatchScreen, recipes: RecipeListScreen, recipe: RecipeScreen }
+
+const { doc, error, load } = useDocument()
+const route = useRoute()
+const screen = computed(() => screens[route.value.screen])
+
+watch(route, () => scrollTo(0, 0), { flush: 'post' })
+load()
+</script>
+
+<template>
+  <AppNav :screen="route.screen" />
+  <main>
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <component :is="screen" v-if="doc" :recipe-id="route.recipeId" />
+  </main>
+</template>
+
+<style scoped>
+main { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
+.error {
+  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3);
+  background: var(--danger);
+  color: var(--surface);
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  main { padding-bottom: 0; }
+}
+</style>

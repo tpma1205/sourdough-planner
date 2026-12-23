@@ -1,0 +1,37 @@
+<script setup>
+// 首頁和配方共用的版面：主面板放現在最重要的一個數字，其餘內容接在後面。
+// 手機上下排列；電腦左右並排，主面板固定不捲動。
+</script>
+
+<template>
+  <div class="layout">
+    <header class="panel"><slot name="panel" /></header>
+    <div class="content"><slot /></div>
+  </div>
+</template>
+
+<style scoped>
+.panel {
+  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-4);
+  background: var(--panel);
+  color: var(--on-panel);
+}
+.content {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+}
+
+@media (min-width: 900px) {
+  .layout { display: grid; grid-template-columns: 2fr 3fr; }
+  .panel {
+    position: sticky;
+    top: var(--nav-height);
+    height: calc(100dvh - var(--nav-height));
+    padding: var(--space-5);
+  }
+  .content { width: 100%; align-content: start; padding: var(--space-5); }
+}
+</style>
