@@ -62,6 +62,11 @@ export function stageChanges(settings) {
   }))
 }
 
+// 上限只為了擋下打錯的數字：折疊幾次就有幾個階段，太多會讓畫面卡住；時間太長會算不出日期
+const MAX_FOLDS = 20
+const MAX_DAYS = 7
+const MAX_MINUTES = MAX_DAYS * 24 * 60
+
 // 完整的流程設定裡不能儲存的原因，形狀和 draftProblems 相同，field 是「stages.階段.設定」
 export function stageProblems(settings) {
   const problems = []
@@ -72,10 +77,14 @@ export function stageProblems(settings) {
       const field = `${key}.${setting}`
       const { name, type } = STAGE_SETTINGS[setting]
       if (type === 'count') {
-        check(Number.isInteger(value) && value >= 0, field, `${name}要是 0 以上的整數`)
+        check(Number.isInteger(value) && value >= 0 && value <= MAX_FOLDS, field, `${name}要是 0 到 ${MAX_FOLDS} 的整數`)
       } else {
         check(Number.isFinite(value), field, `請填寫${STAGE_NAMES[key]}的${name}`)
         check(!(type === 'time' && value < 0), field, `${STAGE_NAMES[key]}的${name}不能是負的`)
+        check(
+          !(type === 'time' && Number.isFinite(value) && value > MAX_MINUTES),
+          field, `${STAGE_NAMES[key]}的${name}不能超過 ${MAX_DAYS} 天`,
+        )
       }
     }
     // 沒有範圍的階段是 undefined，比較結果是 false

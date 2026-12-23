@@ -84,13 +84,27 @@ test('時間、溫度和折疊次數不能空白，時間不能是負的', () =>
   ])
 })
 
-test('折疊次數是 0 以上的整數', () => {
-  for (const count of [-1, 1.5, NaN]) {
+test('折疊次數是 0 到 20 的整數', () => {
+  for (const count of [-1, 1.5, NaN, 21, 400_000, 4_444_444_444]) {
     expect(problemsAfter((stages) => { stages.foldRest.count = count })).toEqual([
-      { field: 'stages.foldRest.count', message: '折疊次數要是 0 以上的整數' },
+      { field: 'stages.foldRest.count', message: '折疊次數要是 0 到 20 的整數' },
     ])
   }
-  expect(problemsAfter((stages) => { stages.foldRest.count = 0 })).toEqual([])
+  for (const count of [0, 20]) {
+    expect(problemsAfter((stages) => { stages.foldRest.count = count })).toEqual([])
+  }
+})
+
+test('每個階段的時間最多 7 天', () => {
+  const sevenDays = 7 * 24 * 60
+  expect(problemsAfter((stages) => {
+    stages.autolyse.minutes = sevenDays + 1
+    stages.coldProof.maxMinutes = 1e20
+  })).toEqual([
+    { field: 'stages.autolyse.minutes', message: '自解的時間不能超過 7 天' },
+    { field: 'stages.coldProof.maxMinutes', message: '冷藏發酵的最長時間不能超過 7 天' },
+  ])
+  expect(problemsAfter((stages) => { stages.coldProof.maxMinutes = sevenDays })).toEqual([])
 })
 
 test('基礎發酵的最低溫度不能高於最高溫度', () => {
