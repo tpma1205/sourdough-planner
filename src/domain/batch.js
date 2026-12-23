@@ -1,7 +1,7 @@
 // 批次：只保存使用者做過的事，倒數與預估都由它加上「現在」算出，不保存算出來的結果。
-//   recipe       開始當下的配方副本
+//   recipe       開始當下的配方副本；待開工時跟著配方更新，見 saveRecipe()
 //   targetAt     目標出爐時間；舊批次可能是 null，讀取一律用 estimateBatch() 的 targetAt
-//   startedAt    開工時刻
+//   startedAt    開工時刻，待開工時是 null
 //   completions  每個完成的時刻 at，和那個階段當時的調整量 adjustment，依序排列
 //   adjustment   目前階段的調整量，完成後歸零
 // 時刻和時間長度都是毫秒。目前在哪個階段由 completions 的個數決定。
@@ -9,6 +9,7 @@ import { countdownOf } from './countdown.js'
 import { estimateBatch } from './estimate.js'
 import { listIngredients } from './ingredients.js'
 import { stagesOf } from './stages.js'
+import { startTimes } from './startTimes.js'
 
 // 同時最多一個批次，已經有批次時資料文件不變
 export function startBatch(document, recipeId, now) {
@@ -18,10 +19,24 @@ export function startBatch(document, recipeId, now) {
   return { ...document, batch: { ...batch, targetAt: estimateBatch(batch, now).targetAt } }
 }
 
-// 完成目前階段。冷卻完成後沒有下一個階段，資料文件不變
+// 指定目標出爐時間，排定後待開工。已過最晚開工時間就不能排定，資料文件不變
+export function scheduleBatch(document, recipeId, targetAt, now) {
+  if (document.batch) return document
+  const recipe = document.recipes.find(({ id }) => id === recipeId)
+  if (startTimes({ recipe, targetAt }, now).status === 'tooLate') return document
+  return { ...document, batch: { recipe, targetAt, startedAt: null, completions: [], adjustment: 0 } }
+}
+
+// 待開工的批次在按下開始的那一刻開工，目標出爐時間不變。已經開工就不變
+export function startScheduledBatch(document, now) {
+  if (batchStatus(document.batch) !== 'waiting') return document
+  return { ...document, batch: { ...document.batch, startedAt: now } }
+}
+
+// 完成目前階段。待開工和待收尾時沒有目前階段，資料文件不變
 export function completeStage(document, now) {
   const { batch } = document
-  if (batchStatus(batch) === 'finishing') return document
+  if (batchStatus(batch) !== 'running') return document
   const completions = [...batch.completions, { at: now, adjustment: batch.adjustment }]
   return { ...document, batch: { ...batch, completions, adjustment: 0 } }
 }
@@ -34,17 +49,18 @@ export function undoStage(document) {
   return { ...document, batch: { ...batch, completions: batch.completions.slice(0, -1), adjustment } }
 }
 
-// 中途放棄和收尾後結束都一樣：清掉批次，不留歷史
+// 取消排定、中途放棄和收尾後結束都一樣：清掉批次，不留歷史
 export function endBatch(document) {
   return { ...document, batch: null }
 }
 
-// running 進行中；finishing 待收尾，也就是冷卻已完成
+// waiting 待開工；running 進行中；finishing 待收尾，也就是冷卻已完成
 export function batchStatus(batch) {
+  if (batch.startedAt === null) return 'waiting'
   return batch.completions.length < stagesOf(batch.recipe).length ? 'running' : 'finishing'
 }
 
-// 目前階段，待收尾時是 null。除了 estimateBatch() 每個階段都有的內容，還有
+// 目前階段，待開工和待收尾時是 null。除了 estimateBatch() 每個階段都有的內容，還有
 //   ingredient   動作需要的材料和克數，不需要時是 null
 //   timing、message、remaining    倒數的狀態、文字和剩下的時間，見 countdownOf()
 //   bulkElapsed  基礎發酵已經過多久，不在基礎發酵期間是 null
