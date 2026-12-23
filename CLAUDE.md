@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+酸種麵包的配方計算與批次排程，單人使用，繁體中文介面。
+
+- `GLOSSARY.md`：畫面文字、註解、文件和 commit 訊息都用這裡的詞，避開列在 _Avoid_ 的詞。
+- `docs/spec.md`：完整規格與範圍外清單。規格沒寫到的，取最簡單的解讀並在回報時說明。
+- `docs/adr/`：架構決策。要換掉既有技術或資料存放方式之前先讀。
+
+## 指令
+
+```bash
+npm run dev                       # 開發伺服器，網址要帶 /sourdough-planner/
+npm test                          # 全部測試，跑完就結束
+npx vitest run -t "總含水率"       # 只跑名稱符合的測試
+npm run build && npm run preview  # 檢查正式版
+```
+
+push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` 的 `base` 要和 repo 名稱一致。
+
+## 三層與界線
+
+1. **領域核心 `src/domain/`**：純函式，所有重量與時間的計算都在這裡，包括顯示取位。「現在」和新的 id 由呼叫端傳入；這一層只 import 同層的檔案。外部一律從 `index.js` 取用。一個主題一個檔案，配上同名的 `*.test.js`，並在 `index.js` 加一行 `export *`。
+2. **同步層 `src/sync/`**：讀寫資料文件。`deviceStore.js` 開頭寫明儲存介面（`read`／`write`），換儲存方式時實作同樣的介面，並在 `useDocument.js` 換上。
+3. **畫面 `src/screens/`、`src/components/`、`src/composables/`**：只透過 `useDocument()` 讀寫資料，數字都向領域核心要，自己只負責排版和單位。`#/` 是批次，`#/recipes` 是配方清單，`#/recipes/:id` 是單一配方。
+
+## 資料文件
+
+- 所有配方和目前批次是同一份：`{ version, recipes, batch }`，沒有批次時 `batch` 是 `null`。
+- 修改一律用 `update((doc) => 新的 doc)`，傳入純函式，`version` 由寫入規則遞增。回傳 `false` 表示沒有存成功，畫面已顯示最新資料；不自動重送。
+- 配方存比例，不存克數，形狀見 `sampleRecipe()`。比例是小數（0.75 就是 75%），不先四捨五入。
+- 新增欄位時，裝置上既有的文件不會有它，讀取的地方要給預設值。
+
+## 測試
+
+只有兩個接縫，都從公開介面驗證行為，期望值取自規格：
+
+1. 領域核心的 `src/domain/index.js`。
+2. 資料服務的 HTTP 介面（在 Cloudflare，見 ADR-0001）。
+
+畫面和同步層用真的瀏覽器檢查：手機直式 390×844 與電腦 1280×800，深色與淺色都看。
+
+## 慣例
+
+- Vue 3 `<script setup>`、一般 JavaScript。能自己寫幾行解決的就不加套件。
+- 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`。
+- 顏色、字級、間距用 `src/styles/tokens.css` 的變數，深淺色在同一行用 `light-dark()` 定義。可以按的東西至少 `--tap` 高；重量和時間加上 `.figure`。
+- 主面板（`ReadoutLayout`）只放當下最重要的一個數字。
+- repo 是公開的：密碼、金鑰、email、個人配方都不進 repo，測試資料也一樣。
