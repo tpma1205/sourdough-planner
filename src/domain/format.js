@@ -18,6 +18,11 @@ export function parseNumber(text) {
 
 export const parsePercent = (text) => parseNumber(text) / 100
 
+// 流程設定的時間存整數分鐘。長的時間用小時輸入和顯示，兩位小數足以分辨每一分鐘
+export const parseMinutes = (text) => Math.round(parseNumber(text))
+export const parseHours = (text) => Math.round(parseNumber(text) * 60)
+export const formatHours = (minutes) => rounded(minutes / 60, 2)
+
 const twoDigits = (value) => String(value).padStart(2, '0')
 
 // 倒數，例如 5:09、1:05:09。不足 1 秒算 1 秒，所以時間真的到了才是 0:00；過了停在 0:00

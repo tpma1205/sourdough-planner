@@ -39,7 +39,7 @@ defineProps({
 label { display: block; }
 .note { display: block; }
 .value { text-align: right; }
-.unit { font-size: var(--text-note); font-weight: 500; }
+.unit { font-size: var(--text-note); font-weight: 500; white-space: nowrap; }
 .action { margin-right: calc(-1 * var(--space-4)); } /* 欄寬加上頁面留白等於 --tap，剛好放下按鈕 */
 .problem { grid-column: 1 / -1; }
 .problem span { display: block; }

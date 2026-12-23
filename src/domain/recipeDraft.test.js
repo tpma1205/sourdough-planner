@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   calculateRecipe, canChangeMode, changeDoughPerLoaf, changeLoaves, changeMode, draftProblems, recipeContent,
-  recipeFromDraft, sampleRecipe, startDraft,
+  recipeFromDraft, sampleRecipe, stageSettings, startDraft,
 } from './index.js'
 
 test('打開配方就存回去，克數和含水率都不變', () => {
@@ -340,4 +340,24 @@ test('拿草稿換算出配方之後繼續編輯，不會改到那份配方', ()
   expect(recipe.flours).toEqual([{ name: '高筋麵粉', share: expect.closeTo(1) }])
   expect(recipe.levain.ratio).toBeCloseTo(0.2)
   expect(recipe.addIns).toEqual([])
+})
+
+test.each(['grams', 'percent'])('改過流程設定後切換輸入方式再儲存：設定都在，只存改過的部分（最後以 %s 輸入）', (mode) => {
+  let draft = startDraft({ ...sampleRecipe(), stages: { autolyse: { minutes: 45 } } })
+  draft.recipe.stages.foldRest.count = 3
+  for (const next of ['percent', 'grams', mode]) draft = changeMode(draft, next)
+
+  expect(draft.recipe.stages).toEqual(stageSettings({
+    stages: { autolyse: { minutes: 45 }, foldRest: { count: 3 } },
+  }))
+  expect(recipeFromDraft(draft).stages).toEqual({ autolyse: { minutes: 45 }, foldRest: { count: 3 } })
+})
+
+test('流程設定還空著時也能切換輸入方式，空著的欄位照樣空著', () => {
+  const draft = startDraft(sampleRecipe())
+  draft.recipe.stages.autolyse.minutes = NaN
+  const switched = changeMode(draft, 'percent')
+
+  expect(switched.mode).toBe('percent')
+  expect(switched.recipe.stages.autolyse.minutes).toBeNaN()
 })

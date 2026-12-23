@@ -2,14 +2,15 @@
 //
 //   mode：'grams' 以克數輸入，grams 為準，recipe 裡材料的比例和每顆麵團重是舊的。
 //         'percent' 以百分比輸入，recipe 為準，grams 是舊的。用 changeMode 切換。
-//   recipe：配方，形狀和儲存的相同。名稱、失重率、魯邦種含水率等設定在兩種方式下都直接修改；
-//           顆數例外，用 changeLoaves 改。
+//   recipe：配方。名稱、失重率、魯邦種含水率等設定在兩種方式下都直接修改；
+//           顆數例外，用 changeLoaves 改。編輯期間 recipe.stages 是完整的流程設定，儲存時才只留改過的部分。
 //   grams ：各材料的克數，形狀和 calculateRecipe 的 ingredients 相同，直接修改。
 //   gramsLoaves：grams 是幾顆的份量。輸入中的顆數可能不合理，所以另外記著。
 //
 // 輸入到一半時欄位可能是空的（NaN）或不合理，這時換算會弄丟其他材料的資料，
 // 所以編輯期間只保留輸入的那一份，要顯示、儲存或切換時才換算。
 import { calculateRecipe, withIngredients } from './recipe.js'
+import { stageChanges, stageProblems, stageSettings } from './stages.js'
 
 const isPositive = (value) => value > 0 && value < Infinity
 const isLoafCount = (loaves) => Number.isInteger(loaves) && loaves > 0
@@ -32,15 +33,15 @@ function scaled({ flours, water, levain, salt, addIns }, factor) {
 
 const draftOf = (recipe, mode) => ({
   mode,
-  recipe,
+  recipe: { ...recipe, stages: stageSettings(recipe) },
   grams: calculateRecipe(recipe).ingredients,
   gramsLoaves: recipe.loaves,
 })
 
 export const startDraft = (recipe) => draftOf(structuredClone(recipe), 'grams')
 
-// 重量或百分比空著、不合理時，換算會弄丟輸入，要先改好才能切換。名稱和失重率不參與換算，不受影響。
-const notConverted = /(^|\.)name$|^lossRate$/
+// 重量或百分比空著、不合理時，換算會弄丟輸入，要先改好才能切換。名稱、失重率和流程設定不參與換算，不受影響。
+const notConverted = /(^|\.)name$|^lossRate$|^stages\./
 
 export const canChangeMode = (draft) => draftProblems(draft).every(({ field }) => notConverted.test(field))
 
@@ -64,8 +65,8 @@ export function changeDoughPerLoaf(draft, doughPerLoaf) {
 const fromGrams = ({ recipe, grams, gramsLoaves }) => withIngredients({ ...recipe, loaves: gramsLoaves }, grams)
 
 export function recipeFromDraft(draft) {
-  const { mode, recipe } = draft
-  if (mode === 'percent') {
+  const recipe = { ...draft.recipe, stages: stageChanges(draft.recipe.stages) }
+  if (draft.mode === 'percent') {
     // 複製材料，之後繼續編輯草稿才不會改到已經拿出去的配方
     return {
       ...recipe,
@@ -75,7 +76,7 @@ export function recipeFromDraft(draft) {
     }
   }
 
-  const converted = fromGrams(draft)
+  const converted = fromGrams({ ...draft, recipe })
   return {
     ...converted,
     loaves: recipe.loaves,
@@ -89,7 +90,8 @@ export const recipeContent = (recipe) => JSON.stringify(recipe, (key, value) => 
   typeof value === 'number' ? Number(value.toPrecision(9)) : value
 ))
 
-// 不能儲存的原因。空陣列表示可以儲存；field 指出是哪個欄位，多種粉和配料是「flours.第幾項.欄位」。
+// 不能儲存的原因。空陣列表示可以儲存；field 指出是哪個欄位，多種粉和配料是「flours.第幾項.欄位」，
+// 流程設定是「stages.階段.設定」。
 export function draftProblems({ mode, recipe, grams }) {
   const problems = []
   const check = (valid, field, message) => { if (!valid) problems.push({ field, message }) }
@@ -142,5 +144,5 @@ export function draftProblems({ mode, recipe, grams }) {
   check(isPositive(recipe.doughPerLoaf), 'doughPerLoaf', '每顆麵團重要大於 0 g')
   check(recipe.lossRate >= 0 && recipe.lossRate < 1, 'lossRate', '失重率要在 0% 以上、小於 100%')
 
-  return problems
+  return [...problems, ...stageProblems(recipe.stages)]
 }
