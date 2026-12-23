@@ -3,7 +3,6 @@
 //   unreachable  連不上資料服務，查不到
 //   setup        還沒有人設定密碼
 //   login        已設定密碼，這台裝置還沒登入
-//   replacing    密碼對了，但這台裝置自己的資料（lost）會被換掉，等使用者確認
 //   granted      已登入，可以讀寫
 import { ref, shallowReadonly, shallowRef } from 'vue'
 import { lostByReplacing } from '../domain/index.js'
@@ -20,7 +19,7 @@ const MESSAGES = {
 
 const access = ref(device.token() ? 'granted' : 'checking')
 const message = ref('') // 沒有成功的原因
-const lost = shallowRef(null)
+const lost = shallowRef(null) // 密碼對了，但這台裝置自己的這些資料會換掉，要確認後才登入
 let pendingToken = null // 確認之前不存到裝置上，重新整理就要重新登入
 
 async function check() {
@@ -38,6 +37,7 @@ const logIn = (password) => enter(service.logIn(password))
 
 async function enter(request) {
   message.value = ''
+  lost.value = null
   try {
     const { status, body } = await request
     if (status === 200) return accept(body)
@@ -52,7 +52,6 @@ function accept({ token, document }) {
   lost.value = lostByReplacing(device.ownDocument(), document)
   if (!lost.value) return grant(token)
   pendingToken = token
-  access.value = 'replacing'
 }
 
 function grant(token) {
@@ -62,10 +61,8 @@ function grant(token) {
 
 const replaceOwn = () => grant(pendingToken)
 
-function keepOwn() {
-  service.logOut(pendingToken).catch(() => {}) // 這個憑證沒有存在任何地方，沒登出也不會有人用到
-  access.value = 'login'
-}
+// 這個憑證沒有存在任何地方，沒登出也不會有人用到
+const keepOwn = () => service.logOut(pendingToken).catch(() => {})
 
 // 連不上時不登出：憑證要在資料服務上失效才算登出
 async function logOut() {
