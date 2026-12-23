@@ -14,6 +14,11 @@ import { calculateRecipe, withIngredients } from './recipe.js'
 const isPositive = (value) => value > 0 && value < Infinity
 const isLoafCount = (loaves) => Number.isInteger(loaves) && loaves > 0
 
+const ROUNDING = 1e-9 // 換算留下的浮點誤差，小於它就當作 0
+
+// 取到小數第四位，去掉浮點誤差（33.3% + 33.3% + 33.4% 要剛好是 100%）
+const percentOf = (ratio) => Number((ratio * 100).toFixed(4))
+
 function scaled({ flours, water, levain, salt, addIns }, factor) {
   const scaleItem = ({ name, grams }) => ({ name, grams: grams * factor })
   return {
@@ -67,32 +72,56 @@ export function recipeFromDraft(draft) {
 }
 
 // 不能儲存的原因。空陣列表示可以儲存；field 指出是哪個欄位，多種粉和配料是「flours.第幾項.欄位」。
-export function draftProblems({ recipe, grams }) {
+export function draftProblems({ mode, recipe, grams }) {
   const problems = []
   const check = (valid, field, message) => { if (!valid) problems.push({ field, message }) }
 
   const checkName = (name, field, what) => check(name.trim() !== '', field, `請填寫${what}名稱`)
-  const checkGrams = (value, field, name) => {
-    check(Number.isFinite(value), field, `請填寫${name}的重量`)
-    check(!(value < 0), field, `${name}的重量不能是負的`)
+  const checkAmount = (value, field, what) => {
+    check(Number.isFinite(value), field, `請填寫${what}`)
+    check(!(value < 0), field, `${what}不能是負的`)
   }
-  const checkItems = (items, list, what) => items.forEach(({ name, grams: value }, index) => {
-    checkName(name, `${list}.${index}.name`, what)
-    checkGrams(value, `${list}.${index}.grams`, name.trim() || what)
+  const checkItems = (items, list, what, key, keyName) => items.forEach((item, index) => {
+    checkName(item.name, `${list}.${index}.name`, what)
+    checkAmount(item[key], `${list}.${index}.${key}`, `${item.name.trim() || what}的${keyName}`)
   })
+  const checkLevainHydration = () => check(
+    recipe.levain.hydration >= 0 && recipe.levain.hydration < Infinity, 'levainHydration', '魯邦種含水率要在 0% 以上',
+  )
+
+  // 百分比各自合理，組合起來仍可能讓主麵團的粉或水小於 0。以克數輸入時不會發生。
+  const checkMainDough = () => {
+    if (![recipe.hydration, recipe.levain.ratio, recipe.levain.hydration].every((ratio) => ratio >= 0)) return
+    const { mainFlour, totalFlour, ingredients } = calculateRecipe(recipe)
+    check(!(mainFlour / totalFlour <= ROUNDING), 'levain', '魯邦種太多：裡面的粉已經用完總粉量，主麵團沒有粉可以加')
+    check(!(ingredients.water / totalFlour < -ROUNDING), 'hydration', '總含水率太低：魯邦種裡的水比麵團所有的水還多，主麵團的水會小於 0')
+  }
 
   checkName(recipe.name, 'name', '配方')
   check(isLoafCount(recipe.loaves), 'loaves', '顆數要是正整數')
+
+  if (mode === 'percent') {
+    checkItems(recipe.flours, 'flours', '粉', 'share', '粉配比')
+    const totalShare = percentOf(recipe.flours.reduce((total, { share }) => total + share, 0))
+    // 有粉配比空著時算不出合計，那一列已經說明原因
+    check(totalShare === 100 || Number.isNaN(totalShare), 'flours', `粉配比合計要是 100%，目前是 ${totalShare}%`)
+    checkAmount(recipe.hydration, 'hydration', '總含水率')
+    checkAmount(recipe.levain.ratio, 'levain', '魯邦種的百分比')
+    checkLevainHydration()
+    checkAmount(recipe.salt, 'salt', '鹽的百分比')
+    checkItems(recipe.addIns, 'addIns', '配料', 'ratio', '百分比')
+    checkMainDough()
+  } else {
+    checkItems(grams.flours, 'flours', '粉', 'grams', '重量')
+    check(grams.flours.some(({ grams: value }) => value !== 0), 'flours', '至少要有一種粉大於 0 g')
+    checkAmount(grams.water, 'water', '水的重量')
+    checkAmount(grams.levain, 'levain', '魯邦種的重量')
+    checkLevainHydration()
+    checkAmount(grams.salt, 'salt', '鹽的重量')
+    checkItems(grams.addIns, 'addIns', '配料', 'grams', '重量')
+  }
+
   check(isPositive(recipe.doughPerLoaf), 'doughPerLoaf', '每顆麵團重要大於 0 g')
-
-  checkItems(grams.flours, 'flours', '粉')
-  check(grams.flours.some(({ grams: value }) => value !== 0), 'flours', '至少要有一種粉大於 0 g')
-  checkGrams(grams.water, 'water', '水')
-  checkGrams(grams.levain, 'levain', '魯邦種')
-  check(recipe.levain.hydration >= 0 && recipe.levain.hydration < Infinity, 'levainHydration', '魯邦種含水率要在 0% 以上')
-  checkGrams(grams.salt, 'salt', '鹽')
-  checkItems(grams.addIns, 'addIns', '配料')
-
   check(recipe.lossRate >= 0 && recipe.lossRate < 1, 'lossRate', '失重率要在 0% 以上、小於 100%')
 
   return problems
