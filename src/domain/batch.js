@@ -5,6 +5,7 @@
 //   completions  每個完成的時刻 at，和那個階段當時的調整量 adjustment，依序排列
 //   adjustment   目前階段的調整量，完成後歸零
 // 時刻和時間長度都是毫秒。目前在哪個階段由 completions 的個數決定。
+import { countdownOf } from './countdown.js'
 import { estimateBatch } from './estimate.js'
 import { listIngredients } from './ingredients.js'
 import { stagesOf } from './stages.js'
@@ -37,7 +38,7 @@ export function batchStatus(batch) {
 
 // 目前階段，待收尾時是 null。除了 estimateBatch() 每個階段都有的內容，還有
 //   ingredient   動作需要的材料和克數，不需要時是 null
-//   remaining    離 minAt 還有多久，過了是負數
+//   timing、message、remaining    倒數的狀態、文字和剩下的時間，見 countdownOf()
 //   bulkElapsed  基礎發酵已經過多久，不在基礎發酵期間是 null
 export function currentStage(batch, now) {
   const current = estimateBatch(batch, now).stages.find(({ status }) => status === 'current')
@@ -47,7 +48,7 @@ export function currentStage(batch, now) {
   return {
     ...stage,
     ingredient: listIngredients(batch.recipe).find(({ key }) => key === needs) ?? null,
-    remaining: stage.minAt - now,
+    ...countdownOf(stage, now),
     bulkElapsed: inBulk ? now - batch.completions[0].at : null,
   }
 }
