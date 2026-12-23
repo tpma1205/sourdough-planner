@@ -76,5 +76,5 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - 要確認的動作一律用 `useConfirm()`，不用瀏覽器的 `confirm()`；兩個選一個用 `ChoiceSwitch`。
 - 釘在頂端的東西用 `--notice-height` 讓出離線和沒有存成功的說明，畫面最上面的東西用 `--safe-top` 避開 iPhone 的狀態列，不直接寫 `env(safe-area-inset-top)`。鍵盤焦點的外框顏色是 `--focus`，放在別的底色上時改這個變數。
 - 主面板（`ReadoutLayout`）只有當下最重要的一個數字用大字，其他的是說明它的小字，例如麵團總重、最早和最晚開工時間。
-- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。材料可以用克數或百分比輸入（`draft.mode`），`draft.grams` 和 `draft.recipe` 只有正在輸入的那一份是準的，要用配方時一律呼叫 `recipeFromDraft`。編輯途中配方在另一台裝置改了，用 `followLatest` 讓沒改過的項目跟上；項目列在 `src/domain/recipeMerge.js` 的 `PART_NAMES`，配方增加欄位時要加進去，否則改了也不能儲存。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。只是提醒、仍可儲存的不放進去，例如 `foldTimeWarning`。粉配比的合計以畫面上看到的數字為準，看不見的差額由 `recipeFromDraft` 消掉。
+- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。材料可以用克數或百分比輸入（`draft.mode`），`draft.grams` 和 `draft.recipe` 只有正在輸入的那一份是準的，要用配方時一律呼叫 `recipeFromDraft`。編輯途中配方在另一台裝置改了，用 `receiveRecipe` 讓沒改過的項目跟上，兩邊都改了的由 `clashingParts` 列出，儲存列要說明；項目列在 `src/domain/recipeMerge.js` 的 `PART_NAMES`，互相影響的算同一項（顆數和材料），配方增加欄位時要加進去，否則改了也不能儲存。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。只是提醒、仍可儲存的不放進去，例如 `foldTimeWarning`。粉配比的合計以畫面上看到的數字為準，看不見的差額由 `recipeFromDraft` 消掉。
 - repo 是公開的：密碼、金鑰、email、個人配方都不進 repo，測試資料也一樣。

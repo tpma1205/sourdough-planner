@@ -20,15 +20,36 @@ const partsOf = (recipe) => ({
 })
 
 // 兩份配方有哪幾項不同，PART_NAMES 的 key
-export function changedParts(before, after) {
+function changedParts(before, after) {
   const [from, to] = [partsOf(before), partsOf(after)]
   return Object.keys(PART_NAMES).filter((part) => recipeContent(from[part]) !== recipeContent(to[part]))
 }
 
-// 讓草稿跟上最新的配方。base 是草稿原本依據的配方，和它不同的項目才算這裡改過。
-// 輸入方式不變；輸入到一半、空著的欄位也算改過，照樣留著。
-export function followLatest(draft, base, latest) {
-  const edited = changedParts(base, recipeFromDraft(draft))
+// 編輯一份配方的狀態：
+//   draft      草稿，見 recipeDraft.js
+//   base       草稿依據的配方，和它不同的項目才算這裡改過
+//   contested  這裡改過之後，另一台裝置也改了的項目
+export const startEditing = (recipe) => ({ draft: startDraft(recipe), base: recipe, contested: [] })
+
+// 這裡改過的項目
+export const editedParts = ({ draft, base }) => changedParts(base, recipeFromDraft(draft))
+
+// 兩邊都改了、儲存會換成這裡的項目。改回和最新的一樣就不算
+export const clashingParts = (editing) => editedParts(editing).filter((part) => editing.contested.includes(part))
+
+// 另一台裝置改了這份配方
+export function receiveRecipe(editing, latest) {
+  const { draft, base, contested } = editing
+  const edited = editedParts(editing)
+  const clashing = changedParts(base, latest).filter((part) => edited.includes(part))
+  return { draft: followLatest(draft, edited, latest), base: latest, contested: [...contested, ...clashing] }
+}
+
+// 已經存成 recipe。存檔時繼續輸入的留在草稿裡
+export const markSaved = ({ draft }, recipe) => ({ draft, base: recipe, contested: [] })
+
+// 改過的項目（edited）留著，其他的換成最新的。輸入方式不變；輸入到一半、空著的欄位也算改過。
+function followLatest(draft, edited, latest) {
   const theirs = startDraft(latest, draft.mode)
   const sourceOf = (part) => (edited.includes(part) ? draft : theirs)
 
