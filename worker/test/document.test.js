@@ -49,6 +49,18 @@ test('兩台裝置同時完成同一個階段，只有一次成功', async () =>
   expect((await read(token)).body.batch.completions).toHaveLength(1)
 })
 
+test('兩台裝置先後完成同一個階段：慢的那台收到最新資料，批次只前進一個階段', async () => {
+  const { token, document } = (await setUp()).body
+  const other = (await logIn()).body.token
+  const started = (await write(token, startBatch(document, 'sample', START))).body
+  const advanced = (await write(token, completeStage(started, START + 60_000))).body
+
+  const refused = await write(other, completeStage(started, START + 90_000))
+
+  expect(refused).toMatchObject({ status: 409, body: advanced })
+  expect((await read(other)).body.batch.completions).toEqual([{ at: START + 60_000, adjustment: 0 }])
+})
+
 test('不是資料文件的內容不能寫入，原本的資料不變', async () => {
   const { token, document } = (await setUp()).body
 
