@@ -18,6 +18,11 @@ export function parseNumber(text) {
 
 export const parsePercent = (text) => parseNumber(text) / 100
 
+// 流程設定的時間存整數分鐘。長的時間用小時輸入和顯示，兩位小數足以分辨每一分鐘
+export const parseMinutes = (text) => Math.round(parseNumber(text))
+export const parseHours = (text) => Math.round(parseNumber(text) * 60)
+export const formatHours = (minutes) => rounded(minutes / 60, 2)
+
 const twoDigits = (value) => String(value).padStart(2, '0')
 
 // 倒數，例如 5:09、1:05:09。不足 1 秒算 1 秒，所以時間真的到了才是 0:00；過了停在 0:00
@@ -36,4 +41,19 @@ export function formatDuration(elapsed) {
   const minutes = total % 60
   if (!hours) return `${minutes} 分`
   return minutes ? `${hours} 小時 ${minutes} 分` : `${hours} 小時`
+}
+
+// 時刻，例如 09:00。時刻一律以裝置時區顯示
+export function formatClock(at) {
+  const time = new Date(at)
+  return `${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`
+}
+
+const NEARBY_DAYS = { '-1': '昨天', 0: '今天', 1: '明天' }
+
+// 時刻在哪一天：昨天、今天、明天，其他寫日期，例如 1 月 7 日
+export function formatDay(at, now) {
+  const date = new Date(at)
+  const daysAway = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000)
+  return NEARBY_DAYS[daysAway] ?? `${date.getMonth() + 1} 月 ${date.getDate()} 日`
 }

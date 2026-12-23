@@ -11,6 +11,7 @@ import ActionButton from '../ActionButton.vue'
 import ReadoutLayout from '../ReadoutLayout.vue'
 import BasicsSection from './BasicsSection.vue'
 import IngredientsSection from './IngredientsSection.vue'
+import StagesSection from './StagesSection.vue'
 import WeightsSection from './WeightsSection.vue'
 
 const props = defineProps({
@@ -74,6 +75,7 @@ async function save() {
       <BasicsSection v-model="draft" :problems-of="problemsOf" />
       <IngredientsSection v-model="draft" :recipe="edited" :problems-of="problemsOf" />
       <WeightsSection v-model="draft" :result="result" :problems-of="problemsOf" />
+      <StagesSection v-model="draft" :problems-of="problemsOf" />
 
       <div class="save">
         <p role="status" :class="{ problem: problems.length }">{{ status }}</p>

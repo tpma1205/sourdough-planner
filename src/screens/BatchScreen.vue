@@ -1,7 +1,7 @@
 <script setup>
 // 首頁就是批次：沒有批次時選配方開始，進行中顯示目前階段，冷卻完成後收尾。
 import { computed, watch } from 'vue'
-import { batchStatus, completeStage, endBatch, startBatch } from '../domain/index.js'
+import { batchStatus, completeStage, endBatch, finishBatch, originalRecipe, startBatch } from '../domain/index.js'
 import { useNow } from '../composables/useNow.js'
 import { useDocument } from '../sync/useDocument.js'
 import BatchFinishing from '../components/BatchFinishing.vue'
@@ -27,10 +27,11 @@ async function act(change) {
 const start = (recipeId) => act((document, at) => startBatch(document, recipeId, at))
 const complete = () => act(completeStage)
 const end = () => act((document) => endBatch(document))
+const finish = (bakedPerLoaf) => act((document) => finishBatch(document, bakedPerLoaf))
 </script>
 
 <template>
-  <BatchStart v-if="status === 'none'" :recipes="doc.recipes" @start="start" />
+  <BatchStart v-if="status === 'none'" :recipes="doc.recipes" :now="now" @start="start" />
   <BatchRunning v-else-if="status === 'running'" :batch="doc.batch" :now="now" @complete="complete" @abandon="end" />
-  <BatchFinishing v-else :batch="doc.batch" @end="end" />
+  <BatchFinishing v-else :batch="doc.batch" :original="originalRecipe(doc)" @finish="finish" />
 </template>

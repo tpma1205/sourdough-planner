@@ -31,7 +31,8 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 - 新增欄位時，裝置上既有的文件不會有它，讀取的地方要給預設值。
 - `recipes` 可以是空的：最後一份配方也能刪除，用到配方的畫面都要處理。
 - 批次只存配方副本、時刻和調整量，形狀寫在 `src/domain/batch.js` 開頭；倒數與預估一律現算，不存回去。時刻和時間長度是毫秒，流程設定的時間是分鐘。
-- 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`；配方只存改過的部分（`recipe.stages`）。
+- 每個階段的時刻和出爐時間一律向 `estimateBatch(batch, now)` 要（`src/domain/estimate.js`），還沒開工的批次也可以。目標出爐時間讀它回傳的 `targetAt`，不直接讀 `batch.targetAt`，舊批次沒有存。
+- 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`；配方只存改過的部分（`recipe.stages`），編輯中的草稿則是完整的設定。
 
 ## 測試
 
@@ -45,8 +46,8 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 ## 慣例
 
 - Vue 3 `<script setup>`、一般 JavaScript。能自己寫幾行解決的就不加套件。
-- 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`、階段 `stage`、基礎發酵 `bulk`、完成 `completion`。
+- 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`、階段 `stage`、基礎發酵 `bulk`、完成 `completion`、目標出爐時間 `targetAt`、預估出爐時間 `bakedAt`。
 - 顏色、字級、間距用 `src/styles/tokens.css` 的變數，深淺色在同一行用 `light-dark()` 定義。可以按的東西至少 `--tap` 高；重量和時間加上 `.figure`。
 - 主面板（`ReadoutLayout`）只放當下最重要的一個數字。
-- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。
+- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。只是提醒、仍可儲存的不放進去，例如 `foldTimeWarning`。
 - repo 是公開的：密碼、金鑰、email、個人配方都不進 repo，測試資料也一樣。

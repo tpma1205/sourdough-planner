@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { currentStage, formatCountdown, formatDuration, listIngredients } from '../domain/index.js'
 import AbandonBatch from './AbandonBatch.vue'
 import ActionButton from './ActionButton.vue'
+import BatchTimetable from './BatchTimetable.vue'
 import IngredientList from './IngredientList.vue'
 import ReadoutLayout from './ReadoutLayout.vue'
 
@@ -50,6 +51,8 @@ const ingredients = computed(() => listIngredients(props.batch.recipe))
       </div>
       <ActionButton @click="emit('complete')">完成</ActionButton>
     </section>
+
+    <BatchTimetable :batch="batch" :now="now" />
 
     <section>
       <h2>材料<span class="note recipe">{{ batch.recipe.name }}</span></h2>
