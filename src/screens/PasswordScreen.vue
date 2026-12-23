@@ -3,6 +3,8 @@
 import { computed, ref } from 'vue'
 import { useAccess } from '../sync/useAccess.js'
 import { useConfirm } from '../composables/useConfirm.js'
+import { useKeptInput } from '../composables/useKeptInput.js'
+import { confirmLeave } from '../composables/useRoute.js'
 import { useUnsaved } from '../composables/useUnsaved.js'
 import ActionButton from '../components/ActionButton.vue'
 
@@ -28,6 +30,10 @@ const { access, message, lost, check, setUp, logIn, replaceOwn, keepOwn } = useA
 const texts = computed(() => TEXTS[access.value])
 const password = ref('')
 useUnsaved(() => password.value !== '')
+
+// 編輯配方途中登入失效時留下的輸入，離開前要先確認
+const { hasKept, drop } = useKeptInput()
+confirmLeave(() => hasKept.value, { abandon: drop })
 const isVisible = ref(false)
 const isBusy = ref(false)
 const canAddToHomeScreen = 'standalone' in navigator // 只有 iPhone 和 iPad 有這個屬性
@@ -68,6 +74,7 @@ async function confirmReplacing({ recipes, batch }) {
     <form v-else @submit.prevent="submit">
       <h1>{{ texts.title }}</h1>
       <p>{{ texts.explanation }}</p>
+      <p v-if="hasKept">配方還沒儲存的變更先留著，登入後接著編輯。登入前不要關掉這個網頁。</p>
       <p v-if="canAddToHomeScreen">從主畫面開啟和從 Safari 開啟是分開記住的，兩邊都要輸入一次。</p>
 
       <div>
@@ -81,6 +88,7 @@ async function confirmReplacing({ recipes, batch }) {
           :aria-invalid="message !== ''"
           aria-describedby="password-hint password-problem"
           autocapitalize="off"
+          autocorrect="off"
           spellcheck="false"
           required
         />

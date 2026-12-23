@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { calculateRecipe, copyRecipe, formatGrams, formatPercent, removeRecipe } from '../domain/index.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useDocument } from '../sync/useDocument.js'
@@ -18,10 +18,17 @@ const rows = computed(() => doc.value.recipes.map((recipe) => {
   }
 }))
 
-// 複製多半是為了微調，所以直接打開複本
+// 複製多半是為了微調，所以直接打開複本。存好之前已經離開清單的，就不再換畫面
+const copyingId = ref(null) // 正在複製的，存好之前不能再按
+let hasLeft = false
+onBeforeUnmount(() => { hasLeft = true })
+
 async function copy(id) {
   const copyId = crypto.randomUUID()
-  if (await update((current) => copyRecipe(current, id, copyId))) location.hash = `#/recipes/${copyId}`
+  copyingId.value = id
+  const saved = await update((current) => copyRecipe(current, id, copyId))
+  copyingId.value = null
+  if (saved && !hasLeft) location.hash = `#/recipes/${copyId}`
 }
 
 async function remove({ id, name }) {
@@ -45,7 +52,12 @@ async function remove({ id, name }) {
           <span class="hydration"><span class="note">總含水率</span><span class="figure">{{ row.hydration }}<span class="unit"> %</span></span></span>
         </a>
         <div class="actions">
-          <button type="button" :aria-label="`複製${row.name}`" @click="copy(row.id)">複製</button>
+          <button
+            type="button" :aria-label="`${copyingId === row.id ? '正在複製' : '複製'}${row.name}`"
+            :disabled="copyingId !== null" @click="copy(row.id)"
+          >
+            {{ copyingId === row.id ? '複製中' : '複製' }}
+          </button>
           <button type="button" :aria-label="`刪除${row.name}`" @click="remove(row)">刪除</button>
         </div>
       </li>
@@ -96,6 +108,7 @@ li, .empty { border-top: 1px solid var(--line); }
   color: var(--ink-soft);
   cursor: pointer;
 }
+.actions button:disabled { cursor: default; opacity: 0.6; }
 
 @media (min-width: 900px) {
   li { display: flex; align-items: center; gap: var(--space-4); }
