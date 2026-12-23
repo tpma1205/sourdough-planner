@@ -1,11 +1,18 @@
 <script setup>
-// 可以增減的材料：多種粉或多種配料，每列有名稱和克數。
+// 可以增減的材料：多種粉或多種配料，每列有名稱，以及克數或百分比。
 import { nextTick, ref } from 'vue'
-import { formatGrams, parseNumber } from '../../domain/index.js'
+import { formatGrams, formatPercent, parseNumber, parsePercent } from '../../domain/index.js'
 import NumberField from './NumberField.vue'
+
+const AMOUNTS = {
+  grams: { name: '重量', unit: 'g', format: formatGrams, parse: parseNumber },
+  share: { name: '粉配比', unit: '%', format: formatPercent, parse: parsePercent },
+  ratio: { name: '百分比', unit: '%', format: formatPercent, parse: parsePercent },
+}
 
 const props = defineProps({
   what: { type: String, required: true }, // 粉、配料
+  amount: { type: String, default: 'grams' }, // 每列輸入哪個數字，AMOUNTS 的其中一個
   field: { type: String, required: true }, // 不能儲存的原因用的欄位名稱
   notes: { type: Array, required: true }, // 每列的附註
   problemsOf: { type: Function, required: true },
@@ -15,12 +22,14 @@ const items = defineModel({ type: Array, required: true })
 const list = ref(null)
 
 async function add() {
-  items.value.push({ name: '', grams: 0 })
+  items.value.push({ name: '', [props.amount]: 0 })
   await nextTick()
   list.value.querySelector('li:last-child input').focus()
 }
 
-const problemsAt = (index) => props.problemsOf(`${props.field}.${index}.name`, `${props.field}.${index}.grams`)
+const problemsAt = (index) => (
+  props.problemsOf(`${props.field}.${index}.name`, `${props.field}.${index}.${props.amount}`)
+)
 </script>
 
 <template>
@@ -28,8 +37,9 @@ const problemsAt = (index) => props.problemsOf(`${props.field}.${index}.name`, `
     <ul ref="list">
       <li v-for="(item, index) in items" :key="index">
         <NumberField
-          v-model="item.grams" :label="`${item.name || what}的重量`" :note="notes[index]" unit="g"
-          :format="formatGrams" :parse="parseNumber" :problems="problemsAt(index)"
+          v-model="item[amount]" :label="`${item.name || what}的${AMOUNTS[amount].name}`" :note="notes[index]"
+          :unit="AMOUNTS[amount].unit" :format="AMOUNTS[amount].format" :parse="AMOUNTS[amount].parse"
+          :problems="problemsAt(index)"
         >
           <template #label>
             <input

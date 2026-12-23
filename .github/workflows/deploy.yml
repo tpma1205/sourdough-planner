@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 任何一步失敗就不會產生成品，deploy 也不會執行
+  # build 和 service 有任何一步失敗，deploy 就不會執行
   build:
     runs-on: ubuntu-latest
     steps:
@@ -28,8 +28,25 @@ jobs:
         with:
           path: dist
 
+  # 只測試資料服務，不部署到 Cloudflare，見 docs/sync-service.md
+  service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   deploy:
-    needs: build
+    needs: [build, service]
     runs-on: ubuntu-latest
     permissions:
       pages: write

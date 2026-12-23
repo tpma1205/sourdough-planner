@@ -1,0 +1,28 @@
+// 這台裝置保存的東西。和同一個網域的其他專案共用 localStorage，所以名稱都加上前綴。
+import { initialDocument } from '../domain/index.js'
+
+const TOKEN = 'sourdough-planner:token'
+const LAST = 'sourdough-planner:last-document' // 最後一次讀到的資料文件，離線時顯示用
+const OWN = 'sourdough-planner:document' // 開始同步之前，這台裝置自己的資料
+
+export const device = {
+  token: () => localStorage.getItem(TOKEN),
+
+  ownDocument: () => JSON.parse(localStorage.getItem(OWN)) ?? initialDocument(),
+
+  // 登入後改用同步的資料，自己的資料已經上傳或確認過可以換掉
+  logIn(token) {
+    localStorage.setItem(TOKEN, token)
+    localStorage.removeItem(OWN)
+  },
+
+  // 登出後不留下任何資料
+  logOut() {
+    localStorage.removeItem(TOKEN)
+    localStorage.removeItem(LAST)
+  },
+
+  keepLast(document) {
+    if (device.token()) localStorage.setItem(LAST, JSON.stringify(document)) // 登出後才收到的回應不保存
+  },
+}

@@ -37,6 +37,7 @@ export function calculateRecipe(recipe) {
       addIns: recipe.addIns.map(({ name, ratio }) => ({ name, grams: ratio * totalFlour })),
     },
     totalFlour,
+    mainFlour,
     hydration: recipe.hydration,
     mainHydration: water / mainFlour,
     doughWeight,
