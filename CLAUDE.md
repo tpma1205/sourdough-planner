@@ -33,7 +33,11 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 ## 資料文件
 
 - 所有配方和目前批次是同一份：`{ version, recipes, batch }`，沒有批次時 `batch` 是 `null`。
-- 修改一律用 `update((doc) => 新的 doc)`，傳入純函式，`version` 由寫入規則遞增。回傳 `false` 表示沒有存成功，畫面已顯示最新資料；不自動重送。
+- 修改一律用 `update((doc) => 新的 doc)`，傳入純函式，`version` 由寫入規則遞增。不需要改時回傳原本的 doc，就不會送出。回傳 `false` 表示沒有存成功。
+- 送出過的修改不自動重送：版本不符時改顯示最新資料，提示「另一台裝置剛更新過」，由使用者看過再按。
+- 存檔中按下的修改還沒送出，由 `update` 排隊，存好後合成一次，套用在最新的 doc。前一次沒有存成（版本不符或連不上），排隊的一起放棄，因為那些是看著舊資料按的。
+- 對批次的修改一律包在 `onSeenStage(按下時的批次, change)`（`src/domain/changes.js`）：輪到時已經換了階段就不套用。所以快按三次加 5 分鐘都算，連按兩下完成只前進一個階段。另外，畫面剛換階段的半秒內不理會按下（`BatchScreen.vue`）。
+- 網頁開著時每 15 秒讀一次，回到前景立即讀，所以 `doc` 隨時會換成較新的一份。畫面上還沒儲存的輸入放在元件自己的狀態裡，不能因為 `doc` 換掉而重設。讀取失敗不是版本不符，不顯示那個提示。
 - 配方存比例，不存克數，形狀見 `sampleRecipe()`。比例是小數（0.75 就是 75%），不先四捨五入。
 - 新增欄位時，裝置上既有的文件不會有它，讀取的地方要給預設值。
 - `recipes` 可以是空的：最後一份配方也能刪除，用到配方的畫面都要處理。
@@ -58,5 +62,5 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`、階段 `stage`、基礎發酵 `bulk`、完成 `completion`、目標出爐時間 `targetAt`、預估出爐時間 `bakedAt`。
 - 顏色、字級、間距用 `src/styles/tokens.css` 的變數，深淺色在同一行用 `light-dark()` 定義。可以按的東西至少 `--tap` 高；重量和時間加上 `.figure`。
 - 主面板（`ReadoutLayout`）只放當下最重要的一個數字。
-- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。材料可以用克數或百分比輸入（`draft.mode`），`draft.grams` 和 `draft.recipe` 只有正在輸入的那一份是準的，要用配方時一律呼叫 `recipeFromDraft`。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。只是提醒、仍可儲存的不放進去，例如 `foldTimeWarning`。
+- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。材料可以用克數或百分比輸入（`draft.mode`），`draft.grams` 和 `draft.recipe` 只有正在輸入的那一份是準的，要用配方時一律呼叫 `recipeFromDraft`。編輯途中配方在另一台裝置改了，用 `followLatest` 讓沒改過的項目跟上；項目列在 `src/domain/recipeMerge.js` 的 `PART_NAMES`，配方增加欄位時要加進去，否則改了也不能儲存。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。只是提醒、仍可儲存的不放進去，例如 `foldTimeWarning`。
 - repo 是公開的：密碼、金鑰、email、個人配方都不進 repo，測試資料也一樣。

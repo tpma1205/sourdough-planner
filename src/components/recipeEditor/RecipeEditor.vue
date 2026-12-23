@@ -35,11 +35,11 @@ const problemsOf = (...fields) => problems.value
 // 另一台裝置改了這份配方時，這裡沒改過的項目跟著更新，改過的留在草稿裡，按下儲存才寫入
 const base = shallowRef(props.recipe) // 草稿依據的配方
 const changes = computed(() => changedParts(base.value, edited.value))
-const changedElsewhere = ref([])
-const overwrites = computed(() => changes.value.filter((part) => changedElsewhere.value.includes(part)))
+const contested = ref([]) // 這裡改過之後，另一台裝置也改了的項目
+const overwrites = computed(() => changes.value.filter((part) => contested.value.includes(part)))
 watch(() => props.recipe, (latest) => {
   if (!latest) return
-  changedElsewhere.value.push(...changedParts(base.value, latest))
+  contested.value.push(...changedParts(base.value, latest).filter((part) => changes.value.includes(part)))
   draft.value = followLatest(toRaw(draft.value), base.value, latest)
   base.value = latest
 })
@@ -73,7 +73,7 @@ async function save() {
   if (!saved) return
 
   base.value = recipe
-  changedElsewhere.value = []
+  contested.value = []
   if (props.isNew) location.replace(`#/recipes/${recipe.id}`)
 }
 </script>
