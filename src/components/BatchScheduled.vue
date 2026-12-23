@@ -41,10 +41,10 @@ const rows = computed(() => [
       <h1>待開工</h1>
       <p class="fact">{{ batch.recipe.name }}，{{ batch.recipe.loaves }} 顆</p>
       <div class="readout">
-        <p id="waiting-label">{{ readout.label }}</p>
+        <p id="scheduled-label">{{ readout.label }}</p>
         <p
           class="figure" :class="{ long: readout.text.length > 5, longer: readout.text.length > 8 }"
-          role="timer" aria-labelledby="waiting-label"
+          role="timer" aria-labelledby="scheduled-label"
         >
           {{ readout.text }}
         </p>

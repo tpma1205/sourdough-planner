@@ -57,9 +57,9 @@ export function endBatch(document) {
   return { ...document, batch: null }
 }
 
-// waiting 待開工；running 進行中；finishing 待收尾，也就是冷卻已完成
+// scheduled 待開工；running 進行中；finishing 待收尾，也就是冷卻已完成
 export function batchStatus(batch) {
-  if (batch.startedAt === null) return 'waiting'
+  if (batch.startedAt === null) return 'scheduled'
   return batch.completions.length < stagesOf(batch.recipe).length ? 'running' : 'finishing'
 }
 

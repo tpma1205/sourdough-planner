@@ -10,8 +10,8 @@ import { useNow } from '../composables/useNow.js'
 import { useDocument } from '../sync/useDocument.js'
 import BatchFinishing from '../components/BatchFinishing.vue'
 import BatchRunning from '../components/BatchRunning.vue'
+import BatchScheduled from '../components/BatchScheduled.vue'
 import BatchStart from '../components/BatchStart.vue'
-import BatchWaiting from '../components/BatchWaiting.vue'
 
 const { doc, update } = useDocument()
 const { now, tick } = useNow()
@@ -76,7 +76,7 @@ async function undo() {
 
 <template>
   <BatchStart v-if="status === 'none'" :recipes="doc.recipes" :now="now" @start="start" @schedule="schedule" />
-  <BatchWaiting v-else-if="status === 'waiting'" :batch="doc.batch" :now="now" @start="startScheduled" @cancel="cancel" />
+  <BatchScheduled v-else-if="status === 'scheduled'" :batch="doc.batch" :now="now" @start="startScheduled" @cancel="cancel" />
   <BatchRunning
     v-else-if="status === 'running'" :key="doc.batch.startedAt" :batch="doc.batch" :now="now" :saving="saving"
     @complete="complete" @adjust="adjust" @undo="undo" @abandon="abandon"

@@ -11,6 +11,6 @@ export function scheduleBatch(document, recipeId, targetAt, now) {
 
 // 待開工的批次在按下開始的那一刻開工，目標出爐時間不變。已經開工就不變
 export function startScheduledBatch(document, now) {
-  if (batchStatus(document.batch) !== 'waiting') return document
+  if (batchStatus(document.batch) !== 'scheduled') return document
   return { ...document, batch: { ...document.batch, startedAt: now } }
 }
