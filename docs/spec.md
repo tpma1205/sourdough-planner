@@ -1,6 +1,6 @@
 # 酸種排程 — 規格 (v1)
 
-狀態：`ready-for-agent`（本專案尚未設定 issue tracker，規格暫存於此）
+狀態：已定案，拆成 [GitHub Issues](https://github.com/tpma1205/sourdough-planner/issues) #1–#13
 術語依 [GLOSSARY.md](../GLOSSARY.md)；架構決策見 [docs/adr](./adr)。
 
 ## Problem Statement
