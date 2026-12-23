@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  calculateRecipe, changeLoaves, draftProblems, recipeFromDraft, sampleRecipe, startDraft,
+  calculateRecipe, changeLoaves, changeMode, draftProblems, recipeFromDraft, sampleRecipe, startDraft,
 } from './index.js'
 
 test('打開配方就存回去，克數和含水率都不變', () => {
@@ -52,6 +52,46 @@ test('重新輸入顆數的途中清空或打出 0，材料克數先不動，最
   const retyped = changeLoaves(changeLoaves(cleared, 0), 3)
   expect(retyped.grams.water).toBeCloseTo(975)
   expect(retyped.recipe.loaves).toBe(3)
+})
+
+// 以百分比編輯範例配方
+const percentDraft = () => changeMode(startDraft(sampleRecipe()), 'percent')
+
+test('改百分比時麵團總重不變：總含水率改為 80%，得到粉 438、水 340、魯邦種 97、鹽 9.7', () => {
+  const draft = percentDraft()
+  draft.recipe.hydration = 0.8
+  const { doughWeight, ingredients } = calculateRecipe(recipeFromDraft(draft))
+
+  expect(doughWeight).toBeCloseTo(885)
+  expect(ingredients.flours[0].grams).toBeCloseTo(437.6, 1)
+  expect(ingredients.water).toBeCloseTo(340.4, 1)
+  expect(ingredients.levain).toBeCloseTo(97.3, 1)
+  expect(ingredients.salt).toBeCloseTo(9.7, 1)
+})
+
+test('來回切換輸入方式很多次，克數和百分比都不漂移', () => {
+  let draft = percentDraft()
+  draft.recipe.hydration = 0.8
+  for (let round = 0; round < 500; round += 1) {
+    draft = changeMode(changeMode(draft, 'grams'), 'percent')
+  }
+
+  expect(draft.recipe.hydration).toBeCloseTo(0.8, 9)
+  expect(draft.recipe.levain.ratio).toBeCloseTo(0.2, 9)
+  expect(draft.recipe.doughPerLoaf).toBeCloseTo(885, 9)
+  expect(changeMode(draft, 'grams').grams.water).toBeCloseTo(340.3846, 4) // 總粉量 885 ÷ 1.82，主麵團的水占 70%
+})
+
+test('以百分比編輯時改顆數：比例和每顆麵團重不變', () => {
+  const draft = changeLoaves(percentDraft(), 2)
+  const { doughPerLoaf, hydration, ingredients } = calculateRecipe(recipeFromDraft(draft))
+
+  expect(ingredients.flours[0].grams).toBeCloseTo(900)
+  expect(ingredients.water).toBeCloseTo(650)
+  expect(doughPerLoaf).toBeCloseTo(885)
+  expect(hydration).toBeCloseTo(0.75)
+  expect(changeMode(draft, 'grams').grams.water).toBeCloseTo(650)
+  expect(changeLoaves(changeMode(draft, 'grams'), 1).grams.water).toBeCloseTo(325)
 })
 
 // 改過的範例配方有哪些欄位不能儲存

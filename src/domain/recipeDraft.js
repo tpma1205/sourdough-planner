@@ -1,10 +1,14 @@
-// 編輯中的配方（草稿）。輸入到一半時欄位可能是空的（NaN）或不合理，這時換算成比例會弄丟其他材料的資料，
-// 所以編輯期間以輸入的克數為準，要顯示或儲存時才換算。
+// 編輯中的配方（草稿）。兩種輸入方式，差別在以哪一份資料為準：
 //
-//   recipe：名稱、顆數、失重率、魯邦種含水率等設定，直接修改。材料的比例和每顆麵團重是舊的，不要取用。
+//   mode：'grams' 以克數輸入，grams 為準，recipe 裡材料的比例和每顆麵團重是舊的。
+//         'percent' 以百分比輸入，recipe 為準，grams 是舊的。用 changeMode 切換。
+//   recipe：配方，形狀和儲存的相同。名稱、失重率、魯邦種含水率等設定在兩種方式下都直接修改；
 //           顆數例外，用 changeLoaves 改。
 //   grams ：各材料的克數，形狀和 calculateRecipe 的 ingredients 相同，直接修改。
 //   gramsLoaves：grams 是幾顆的份量。輸入中的顆數可能不合理，所以另外記著。
+//
+// 輸入到一半時欄位可能是空的（NaN）或不合理，這時換算會弄丟其他材料的資料，
+// 所以編輯期間只保留輸入的那一份，要顯示、儲存或切換時才換算。
 import { calculateRecipe, withIngredients } from './recipe.js'
 
 const isLoafCount = (loaves) => Number.isInteger(loaves) && loaves > 0
@@ -20,22 +24,26 @@ function scaled({ flours, water, levain, salt, addIns }, factor) {
   }
 }
 
-export function startDraft(recipe) {
-  return {
-    recipe: structuredClone(recipe),
-    grams: calculateRecipe(recipe).ingredients,
-    gramsLoaves: recipe.loaves,
-  }
-}
+const draftOf = (recipe, mode) => ({
+  mode,
+  recipe,
+  grams: calculateRecipe(recipe).ingredients,
+  gramsLoaves: recipe.loaves,
+})
+
+export const startDraft = (recipe) => draftOf(structuredClone(recipe), 'grams')
+
+export const changeMode = (draft, mode) => draftOf(recipeFromDraft(draft), mode)
 
 // 比例和每顆麵團重不變，材料按顆數縮放。顆數不合理時先記下輸入，材料不動。
 export function changeLoaves(draft, loaves) {
   const recipe = { ...draft.recipe, loaves }
   if (!isLoafCount(loaves)) return { ...draft, recipe }
-  return { recipe, grams: scaled(draft.grams, loaves / draft.gramsLoaves), gramsLoaves: loaves }
+  return { ...draft, recipe, grams: scaled(draft.grams, loaves / draft.gramsLoaves), gramsLoaves: loaves }
 }
 
-export function recipeFromDraft({ recipe, grams }) {
+export function recipeFromDraft({ mode, recipe, grams }) {
+  if (mode === 'percent') return recipe
   return withIngredients(recipe, grams)
 }
 
