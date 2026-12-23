@@ -52,10 +52,11 @@ function show(received) {
   // 開啟後第一次收到的一律採用；裝置上保存的那份只是還沒收到之前先看的
   const latest = offline.value === null ? received : newerDocument(doc.value, received)
   showingLatest()
+  if (latest !== doc.value) {
+    doc.value = latest
+    error.value = ''
+  }
   device.keepLast(latest, readAt.value)
-  if (latest === doc.value) return
-  doc.value = latest
-  error.value = ''
 }
 
 // change 是「舊文件 → 新文件」的純函式，回傳值表示有沒有存成功。

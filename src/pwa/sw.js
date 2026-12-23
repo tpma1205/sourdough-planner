@@ -9,6 +9,7 @@ const PAGE = self.registration.scope // https://…/sourdough-planner/
 // 每一次等待都有期限，網路或快取卡住時也不會一直停在空白畫面
 const PAGE_LIMIT = 2_000
 const CACHE_LIMIT = 1_000
+const SLOW_CACHE_LIMIT = 15_000 // 離線時快取是唯一的來源，讀得慢也要等
 const INSTALL_LIMIT = 60_000 // 在背景進行，沒有人在等
 
 const within = (limit, work) => Promise.race([
@@ -48,10 +49,22 @@ async function removeOldCaches() {
 }
 
 const openPage = (request) => within(PAGE_LIMIT, latestPage())
-  .catch(() => within(CACHE_LIMIT, storedFile(PAGE)))
-  .catch(() => fetch(request))
+  .catch(() => storedOrFetched(PAGE, request))
 
-const openFile = (request) => within(CACHE_LIMIT, storedFile(request)).catch(() => fetch(request))
+const openFile = (request) => storedOrFetched(request, request)
+
+// 先用快取。沒有存或太久沒有回應時，快取和網路一起等，誰先成功就用誰
+function storedOrFetched(file, request) {
+  const stored = storedFile(file)
+  return within(CACHE_LIMIT, stored).catch(() => {
+    const fetched = fetch(request)
+    const succeeded = fetched.then((response) => {
+      if (!response.ok) throw new Error(`網頁回應 ${response.status}`)
+      return response
+    })
+    return Promise.any([within(SLOW_CACHE_LIMIT, stored), succeeded]).catch(() => fetched)
+  })
+}
 
 // 有新版就直接用新版。它需要的檔案也要在期限內拿齊，不然會開出空白的網頁
 async function latestPage() {
