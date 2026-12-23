@@ -1,13 +1,13 @@
 <script setup>
 // 可以增減的材料：多種粉或多種配料，每列有名稱，以及克數或百分比。
 import { nextTick, ref } from 'vue'
-import { formatGrams, formatPercent, parseNumber, parsePercent } from '../../domain/index.js'
 import NumberField from './NumberField.vue'
+import { GRAMS, PERCENT } from './units.js'
 
 const AMOUNTS = {
-  grams: { name: '重量', unit: 'g', format: formatGrams, parse: parseNumber },
-  share: { name: '粉配比', unit: '%', format: formatPercent, parse: parsePercent },
-  ratio: { name: '百分比', unit: '%', format: formatPercent, parse: parsePercent },
+  grams: { name: '重量', field: GRAMS },
+  share: { name: '粉配比', field: PERCENT },
+  ratio: { name: '百分比', field: PERCENT },
 }
 
 const props = defineProps({
@@ -46,8 +46,7 @@ const problemsAt = (index) => (
       <li v-for="(item, index) in items" :key="index">
         <NumberField
           v-model="item[amount]" :label="`${item.name || what}的${AMOUNTS[amount].name}`" :note="notes[index]"
-          :unit="AMOUNTS[amount].unit" :format="AMOUNTS[amount].format" :parse="AMOUNTS[amount].parse"
-          :problems="problemsAt(index)"
+          v-bind="AMOUNTS[amount].field" :problems="problemsAt(index)"
         >
           <template #label>
             <input

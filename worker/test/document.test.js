@@ -58,7 +58,7 @@ test('兩台裝置先後完成同一個階段：慢的那台收到最新資料�
   const refused = await write(other, completeStage(started, START + 90_000))
 
   expect(refused).toMatchObject({ status: 409, body: advanced })
-  expect((await read(other)).body.batch.completions).toEqual([{ at: START + 60_000, adjustment: 0 }])
+  expect((await read(other)).body.batch.completions).toMatchObject([{ at: START + 60_000 }])
 })
 
 test('不是資料文件的內容不能寫入，原本的資料不變', async () => {

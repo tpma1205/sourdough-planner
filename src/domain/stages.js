@@ -1,7 +1,6 @@
 // 階段：流程固定，不能新增、刪除或調換，每份配方只能改時間、溫度和折疊次數。
 import { formatDuration } from './format.js'
-
-const MINUTE = 60_000
+import { MINUTE } from './time.js'
 
 // 規格的預設流程，時間是分鐘、溫度是 °C。
 //   minutes                          固定時間
@@ -51,6 +50,9 @@ export function stageSettings({ stages = {} }) {
     Object.entries(DEFAULT_STAGES).map(([key, defaults]) => [key, { ...defaults, ...stages[key] }]),
   )
 }
+
+// 帶著完整流程設定的配方，不再依賴預設值。批次的配方副本和編輯中的草稿用它
+export const withStageSettings = (recipe) => ({ ...recipe, stages: stageSettings(recipe) })
 
 // 反過來，從完整的流程設定挑出改過的部分，也就是要存進 recipe.stages 的內容
 export function stageChanges(settings) {
@@ -107,7 +109,7 @@ export function stagesOf(recipe) {
     ...folds,
     { key: 'bulk', name: '基礎發酵收尾', action: '分割預整型', inBulk: true },
     { key: 'benchRest', action: '最終整型，入發酵籃，放冰箱' },
-    { key: 'coldProof', action: '入爐加蓋' },
+    { key: 'coldProof', action: `入爐加蓋，烤箱 ${settings.coveredBake.temperature}°C` },
     { key: 'coveredBake', action: `開蓋，降到 ${settings.openBake.temperature}°C` },
     { key: 'openBake', action: '出爐' },
     { key: 'cooling', action: '結束批次' },

@@ -1,11 +1,6 @@
 import { expect, test } from 'vitest'
 import { defaultTarget, sampleRecipe, startTimes } from './index.js'
-
-// '12:25' → 出爐前一天的時刻；第二個參數是過了幾天
-const at = (clock, days = 0) => {
-  const [hours, minutes] = clock.split(':').map(Number)
-  return Date.UTC(2026, 0, 5 + days, hours, minutes)
-}
+import { at } from './testing.js'
 
 const recipeWith = (stages) => ({ ...sampleRecipe(), stages })
 
@@ -105,7 +100,7 @@ test('比最早開工時間還早就開工：冷藏最長也等不到目標，�
 
   expect(startTimes({ recipe, targetAt: at('09:00', 1) }, at('10:25')).bakedAt).toBe(at('09:00', 1))
   expect(startTimes({ recipe, targetAt: at('09:00', 1) }, at('10:00'))).toMatchObject({
-    status: 'onTime', bakedAt: at('08:35', 1),
+    status: 'tooEarly', bakedAt: at('08:35', 1),
   })
 })
 
@@ -119,4 +114,19 @@ test('預設的目標出爐時間：照建議開工還來得及的第一個整�
   // 冷藏 8–10 小時，總共 15 小時 35 分
   const quick = recipeWith({ coldProof: { minMinutes: 480, maxMinutes: 600 } })
   expect(defaultTarget(quick, local(5, 12, 25))).toBe(local(6, 4, 0))
+})
+
+test('現在開工來不來得及：從還沒到最早開工時間，到已過最晚開工時間', () => {
+  const nineOClock = { recipe: sampleRecipe(), targetAt: at('09:00', 1) }
+  const answerAt = (now) => {
+    const { status, message } = startTimes(nineOClock, now)
+    return [status, message]
+  }
+
+  expect(answerAt(at('10:25') - 1)).toEqual(['tooEarly', ''])
+  expect(answerAt(at('10:25'))).toEqual(['onTime', ''])
+  expect(answerAt(at('12:25'))).toEqual(['onTime', ''])
+  expect(answerAt(at('12:25') + 1)).toEqual(['pastSuggested', '已過建議開工時間，仍可準時出爐'])
+  expect(answerAt(at('14:25'))).toEqual(['pastSuggested', '已過建議開工時間，仍可準時出爐'])
+  expect(answerAt(at('14:25') + 1)).toEqual(['tooLate', '已過最晚開工時間，來不及準時出爐'])
 })

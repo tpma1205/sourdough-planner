@@ -26,6 +26,8 @@
   --warn: light-dark(#8a5200, #f0b45a);
   --danger: light-dark(#a62b1f, #ff9c8c);
 
+  --backdrop: rgb(0 0 0 / 0.5); /* 對話框後面，深淺色都一樣 */
+
   --font-text: -apple-system, 'PingFang TC', 'Segoe UI', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
   --font-figure: 'Barlow Semi Condensed', var(--font-text);
 
@@ -33,7 +35,17 @@
   --text-body: 1.125rem;
   --text-title: 1.5rem;
   --text-figure: 1.75rem;
-  --text-readout: clamp(7rem, 34vw, 11rem); /* 主面板的大字，一個手臂外也看得清楚 */
+  --text-datetime: clamp(var(--text-body), 5.5vw, var(--text-title)); /* 日期時間欄位，最窄的手機也放得下 */
+
+  /* 主面板的大字，一個手臂外也看得清楚 */
+  --text-readout: clamp(7rem, 34vw, 11rem);
+  --text-readout-pinned: 4rem; /* 手機上釘在頂端時 */
+  /* 時間撐滿外層的寬度，字越多越小。外層要設 container-type: inline-size */
+  --text-clock: min(11rem, 43cqi); /* 5:09 */
+  --text-clock-long: min(11rem, 27cqi); /* 1:05:09 */
+  --text-clock-longer: min(11rem, 23cqi); /* 100:05:09 */
+  --text-clock-compact: min(9rem, 36cqi); /* 主面板還有欄位時，手機不捲動也按得到下面的按鈕 */
+  --text-clock-message: min(7rem, 23cqi); /* 代替時間的文字，例如 該結束了 */
 
   --space-1: 4px;
   --space-2: 8px;

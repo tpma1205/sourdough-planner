@@ -1,14 +1,9 @@
 import { expect, test } from 'vitest'
 import {
-  adjustStage, batchStatus, completeStage, currentStage, endBatch, estimateBatch, initialDocument, removeRecipe,
-  sampleRecipe, saveRecipe, scheduleBatch, startBatch, startScheduledBatch, startTimes, undoStage,
+  MINUTE, adjustStage, batchStatus, completeStage, currentStage, endBatch, estimateBatch, initialDocument, removeRecipe,
+  sampleRecipe, saveRecipe, scheduleBatch, stageSettings, startBatch, startScheduledBatch, startTimes, undoStage,
 } from './index.js'
-
-// '12:25' → 出爐前一天的時刻；第二個參數是過了幾天
-const at = (clock, days = 0) => {
-  const [hours, minutes] = clock.split(':').map(Number)
-  return Date.UTC(2026, 0, 5 + days, hours, minutes)
-}
+import { at } from './testing.js'
 
 const documentWith = (stages) => ({ ...initialDocument(), recipes: [{ ...sampleRecipe(), stages }] })
 
@@ -18,15 +13,14 @@ const scheduled = (document = initialDocument()) => scheduleBatch(document, 'sam
 test('排定後是待開工：還沒有目前階段，不會自己開工', () => {
   const { batch } = scheduled()
 
-  expect(batchStatus(batch)).toBe('waiting')
-  expect(startTimes(batch, at('08:00'))).toMatchObject({ suggestedAt: at('12:25'), status: 'onTime' })
+  expect(batchStatus(batch)).toBe('scheduled')
+  expect(startTimes(batch, at('08:00'))).toMatchObject({ suggestedAt: at('12:25'), status: 'tooEarly' })
   expect(currentStage(batch, at('12:25'))).toBeNull()
-  expect(batchStatus(batch)).toBe('waiting')
+  expect(batchStatus(batch)).toBe('scheduled')
 })
 
 test('待開工時倒數離建議開工和最晚開工還有多久，過了是負數', () => {
   const { batch } = scheduled()
-  const MINUTE = 60_000
 
   expect(startTimes(batch, at('08:00'))).toMatchObject({
     untilSuggested: 265 * MINUTE, untilLatest: 385 * MINUTE, targetAt: at('09:00', 1),
@@ -53,8 +47,8 @@ test('待開工也佔用唯一的批次位置：不能再排定或開始另一�
 test('已過建議時間仍可排定，剛好最晚開工時間也可以；過了最晚時間就不能排定', () => {
   const scheduledAt = (now) => scheduleBatch(initialDocument(), 'sample', at('09:00', 1), now)
 
-  expect(batchStatus(scheduledAt(at('13:00')).batch)).toBe('waiting')
-  expect(batchStatus(scheduledAt(at('14:25')).batch)).toBe('waiting')
+  expect(batchStatus(scheduledAt(at('13:00')).batch)).toBe('scheduled')
+  expect(batchStatus(scheduledAt(at('14:25')).batch)).toBe('scheduled')
   expect(scheduledAt(at('14:26'))).toEqual(initialDocument())
 })
 
@@ -109,12 +103,12 @@ test('改過流程設定：提早或延後開工，用配方自己的冷藏範�
 })
 
 test('待開工時完成、加減和復原都沒有作用；已經開工時再按開始，開工時刻不變', () => {
-  const waiting = scheduled()
-  expect(completeStage(waiting, at('12:25'))).toEqual(waiting)
-  expect(adjustStage(waiting, 5, at('12:25'))).toEqual(waiting)
-  expect(undoStage(waiting)).toEqual(waiting)
+  const document = scheduled()
+  expect(completeStage(document, at('12:25'))).toEqual(document)
+  expect(adjustStage(document, 5, at('12:25'))).toEqual(document)
+  expect(undoStage(document)).toEqual(document)
 
-  const running = completeStage(startScheduledBatch(waiting, at('12:25')), at('13:25'))
+  const running = completeStage(startScheduledBatch(document, at('12:25')), at('13:25'))
   expect(startScheduledBatch(running, at('13:26'))).toEqual(running)
 })
 
@@ -122,14 +116,14 @@ test('取消排定就清掉批次，之後可以重新排定或現在開始', ()
   const cancelled = endBatch(scheduled())
   expect(cancelled).toEqual(initialDocument())
 
-  expect(batchStatus(scheduled(cancelled).batch)).toBe('waiting')
+  expect(batchStatus(scheduled(cancelled).batch)).toBe('scheduled')
   expect(batchStatus(startBatch(cancelled, 'sample', at('09:00')).batch)).toBe('running')
 })
 
 test('存檔後重新打開仍是待開工，建議開工時間不變，也能照常開始', () => {
   const reopened = JSON.parse(JSON.stringify(scheduled()))
 
-  expect(batchStatus(reopened.batch)).toBe('waiting')
+  expect(batchStatus(reopened.batch)).toBe('scheduled')
   expect(startTimes(reopened.batch, at('12:00'))).toMatchObject({
     earliestAt: at('10:25'), suggestedAt: at('12:25'), latestAt: at('14:25'), bakedAt: at('09:00', 1),
   })
@@ -146,10 +140,18 @@ test('待開工時修改配方：開工用按下開始當下的配方，建議�
   expect(saveRecipe(running, sampleRecipe()).batch).toEqual(running.batch)
 })
 
-test('待開工時修改別的配方或刪除配方，都不影響已排定的批次', () => {
-  const waiting = scheduled()
+test('排定時和待開工時修改配方，配方副本都存完整的流程設定', () => {
+  const edited = saveRecipe(scheduled(), { ...sampleRecipe(), stages: { autolyse: { minutes: 90 } } })
 
-  expect(saveRecipe(waiting, { ...sampleRecipe(), id: 'other', loaves: 2 }).batch).toEqual(waiting.batch)
-  const removed = removeRecipe(waiting, 'sample')
+  expect(scheduled().batch.recipe.stages).toEqual(stageSettings(sampleRecipe()))
+  expect(edited.batch.recipe.stages).toEqual({ ...stageSettings(sampleRecipe()), autolyse: { minutes: 90 } })
+  expect(edited.recipes[0].stages).toEqual({ autolyse: { minutes: 90 } })
+})
+
+test('待開工時修改別的配方或刪除配方，都不影響已排定的批次', () => {
+  const document = scheduled()
+
+  expect(saveRecipe(document, { ...sampleRecipe(), id: 'other', loaves: 2 }).batch).toEqual(document.batch)
+  const removed = removeRecipe(document, 'sample')
   expect(batchStatus(startScheduledBatch(removed, at('12:25')).batch)).toBe('running')
 })

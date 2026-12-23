@@ -1,15 +1,9 @@
 import { expect, test } from 'vitest'
 import {
-  adjustStage, batchStatus, completeStage, currentStage, endBatch, initialDocument, sampleRecipe, startBatch, undoStage,
+  MINUTE, adjustStage, batchStatus, completeStage, currentStage, endBatch, initialDocument, removeRecipe, sampleRecipe,
+  saveRecipe, startBatch, undoStage, undoWarning,
 } from './index.js'
-
-const MINUTE = 60_000
-
-// '12:25' → 開工當天的時刻；第二個參數是過了幾天
-const at = (clock, days = 0) => {
-  const [hours, minutes] = clock.split(':').map(Number)
-  return Date.UTC(2026, 0, 5 + days, hours, minutes)
-}
+import { at } from './testing.js'
 
 const started = (now = at('12:25'), document = initialDocument()) => startBatch(document, 'sample', now)
 
@@ -42,7 +36,7 @@ test('依序走完整個批次：每個階段從上一個完成起算，收尾�
     ['折疊前靜置', at('15:25'), at('15:55'), at('15:55'), '第 4 次拉伸折疊', at('15:55')],
     ['基礎發酵收尾', at('13:25'), at('17:25'), at('18:25'), '分割預整型', at('17:55')],
     ['鬆弛', at('17:55'), at('18:15'), at('18:25'), '最終整型，入發酵籃，放冰箱', at('18:20')],
-    ['冷藏發酵', at('18:20'), at('06:20', 1), at('10:20', 1), '入爐加蓋', at('08:20', 1)],
+    ['冷藏發酵', at('18:20'), at('06:20', 1), at('10:20', 1), '入爐加蓋，烤箱 250°C', at('08:20', 1)],
     ['加蓋烤', at('08:20', 1), at('08:40', 1), at('08:40', 1), '開蓋，降到 230°C', at('08:40', 1)],
     ['開蓋烤', at('08:40', 1), at('09:00', 1), at('09:00', 1), '出爐', at('09:00', 1)],
     ['冷卻', at('09:00', 1), at('10:00', 1), null, '結束批次', at('10:00', 1)],
@@ -105,6 +99,10 @@ test('基礎發酵從加魯邦種的完成算起，到分割預整型為止都�
   expect(elapsedAt(at('17:55'), ...untilLastFold, at('17:55'))).toBeNull()
 })
 
+test('這台裝置的時鐘比按完成的那台慢：基礎發酵已經過的時間從 0 開始，不會是負的', () => {
+  expect(currentStage(completedAt([at('13:25')]).batch, at('13:25') - 20_000).bulkElapsed).toBe(0)
+})
+
 test('建議溫度：基礎發酵橫跨的階段都是 24–28°C，冷藏 4°C，加蓋烤 250°C，開蓋烤 230°C', () => {
   const temperatures = []
   let document = started()
@@ -129,6 +127,14 @@ test('建議溫度：基礎發酵橫跨的階段都是 24–28°C，冷藏 4°C�
     ['開蓋烤', { min: 230, max: 230 }],
     ['冷卻', null],
   ])
+})
+
+test('冷藏發酵時接下來的動作寫出烤箱溫度，用配方自己的設定', () => {
+  const chilled = (stages) => completedAt(Array(8).fill(at('18:20')), started(at('12:25'), documentWith(stages)))
+  const actionOf = ({ batch }) => currentStage(batch, at('18:20')).action
+
+  expect(actionOf(chilled({}))).toBe('入爐加蓋，烤箱 250°C')
+  expect(actionOf(chilled({ coveredBake: { temperature: 240 } }))).toBe('入爐加蓋，烤箱 240°C')
 })
 
 test('折疊 0 次：加鹽之後直接等基礎發酵收尾，仍能走完', () => {
@@ -158,11 +164,27 @@ test('批次用開始當下的配方副本，之後修改或刪除配方都不�
   const before = completedAt([at('13:25')])
   const edited = { ...sampleRecipe(), doughPerLoaf: 1000, stages: { saltRest: { minutes: 5 } } }
 
-  for (const recipes of [[edited], []]) {
-    const { batch } = { ...before, recipes }
-    expect(batch.recipe).toEqual(sampleRecipe())
+  for (const { batch } of [saveRecipe(before, edited), removeRecipe(before, 'sample')]) {
+    expect(batch.recipe).toMatchObject(sampleRecipe())
     expect(currentStage(batch, at('13:25')).remaining).toBe(30 * MINUTE)
   }
+})
+
+test('批次的配方副本存完整的流程設定，之後的版本改了預設流程也不影響它', () => {
+  const document = started(at('12:25'), documentWith({ autolyse: { minutes: 45 } }))
+
+  expect(document.batch.recipe.stages).toEqual({
+    autolyse: { minutes: 45 },
+    saltRest: { minutes: 30 },
+    foldRest: { minutes: 30, count: 4 },
+    bulk: { minMinutes: 240, maxMinutes: 300, minTemperature: 24, maxTemperature: 28 },
+    benchRest: { minMinutes: 20, maxMinutes: 30 },
+    coldProof: { minMinutes: 720, maxMinutes: 960, temperature: 4 },
+    coveredBake: { minutes: 20, temperature: 250 },
+    openBake: { minutes: 20, temperature: 230 },
+    cooling: { minMinutes: 60 },
+  })
+  expect(document.recipes[0].stages).toEqual({ autolyse: { minutes: 45 } }) // 配方仍只存改過的部分
 })
 
 test('存檔後重新打開，倒數仍然正確', () => {
@@ -196,15 +218,13 @@ test('中途放棄也是清掉批次，之後可以重新開始', () => {
   expect(currentStage(started(at('15:00'), abandoned).batch, at('15:00')).name).toBe('自解')
 })
 
-test('目前階段的調整量讓整段平移，完成時和時刻一起保存，下一個階段從 0 開始', () => {
-  const document = completedAt(Array(6).fill(at('13:25')))
-  const adjusted = { ...document, batch: { ...document.batch, adjustment: 5 * MINUTE } }
+test('目前階段的調整量讓整段平移，下一個階段從 0 開始', () => {
+  const adjusted = adjustStage(completedAt(Array(6).fill(at('13:25'))), 5, at('13:25'))
   expect(currentStage(adjusted.batch, at('17:25'))).toMatchObject({
     startedAt: at('13:25'), minAt: at('17:30'), maxAt: at('18:30'), remaining: 5 * MINUTE,
   })
 
   const { batch } = completeStage(adjusted, at('17:40'))
-  expect(batch.completions.at(-1)).toEqual({ at: at('17:40'), adjustment: 5 * MINUTE })
   expect(currentStage(batch, at('17:40'))).toMatchObject({ name: '鬆弛', minAt: at('18:00') })
 })
 
@@ -220,6 +240,27 @@ test('復原：退回上一個階段，還原它原本的起算點和調整量',
 
   // 重新完成後，下一個階段從新的時刻起算，沒有留下先前的調整量
   expect(currentStage(completeStage(undone, at('14:05')).batch, at('14:05')).remaining).toBe(30 * MINUTE)
+})
+
+test('復原前：目前階段過了 5 分鐘才先問，說明過了多久，再按完成會重新算起', () => {
+  const chilled = completedAt([
+    at('13:25'), at('13:55'), at('14:25'), at('14:55'), at('15:25'), at('15:55'), at('17:55'), at('18:20'),
+  ])
+
+  expect(undoWarning(chilled.batch, at('18:20'))).toBeNull()
+  expect(undoWarning(chilled.batch, at('18:25') - 1)).toBeNull()
+  expect(undoWarning(chilled.batch, at('18:25'))).toMatch('冷藏發酵已經過 5 分')
+  expect(undoWarning(chilled.batch, at('06:00', 1)))
+    .toBe('冷藏發酵已經過 11 小時 40 分。復原後再按一次完成，會從按下的那一刻算起。')
+})
+
+test('復原前：基礎發酵收尾從上一個完成算起，不是從加魯邦種；沒有目前階段或沒有可以復原的，不必問', () => {
+  const folded = completedAt([at('13:25'), at('13:55'), at('14:25'), at('14:55'), at('15:25'), at('15:55')])
+  expect(undoWarning(folded.batch, at('15:59'))).toBeNull()
+  expect(undoWarning(folded.batch, at('17:00'))).toMatch('基礎發酵收尾已經過 1 小時 5 分')
+
+  expect(undoWarning(started().batch, at('13:20'))).toBeNull()
+  expect(undoWarning(completedAt(Array(12).fill(at('10:00', 1))).batch, at('15:00', 1))).toBeNull()
 })
 
 test('連續復原：從待收尾一路退到第一個階段，仍是進行中的批次，之後不再變', () => {

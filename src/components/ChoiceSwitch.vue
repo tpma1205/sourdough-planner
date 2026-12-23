@@ -41,6 +41,6 @@ span {
   font-weight: 600;
 }
 input:checked + span { background: var(--chosen); color: var(--on-chosen); }
-input:focus-visible + span { outline: 3px solid var(--chosen); outline-offset: 2px; }
+input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 label:has(:disabled) { color: var(--ink-soft); cursor: default; }
 </style>

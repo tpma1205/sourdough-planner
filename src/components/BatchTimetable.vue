@@ -1,7 +1,7 @@
 <script setup>
 // 時間表：預估出爐時間，和每個階段的動作在幾點做完，依日期分段
 import { computed } from 'vue'
-import { estimateBatch, formatClock, formatDay } from '../domain/index.js'
+import { estimateBatch, formatClock, formatDay, formatMoment } from '../domain/index.js'
 
 const props = defineProps({
   batch: { type: Object, required: true },
@@ -12,16 +12,15 @@ const STATUS_LABELS = { done: '已完成', current: '目前階段' }
 
 const estimate = computed(() => estimateBatch(props.batch, props.now))
 
-const dayAndClock = (at) => `${formatDay(at, props.now)} ${formatClock(at)}`
+const momentOf = (at) => formatMoment(at, props.now)
 
 // 預估和目標只差幾秒時，畫面上看不出不同，就不列出原訂
 const bakedTimes = computed(() => {
-  const { stages, bakedAt, targetAt } = estimate.value
-  const baked = stages.find(({ key }) => key === 'openBake').status === 'done'
-  const moment = (label, at) => ({ label, day: formatDay(at, props.now), clock: formatClock(at) })
-  const times = [moment(baked ? '實際出爐時間' : '預估出爐時間', bakedAt)]
-  if (dayAndClock(bakedAt) !== dayAndClock(targetAt)) times.push(moment('原訂', targetAt))
-  return times
+  const { bakedAt, isBaked, targetAt } = estimate.value
+  const row = (label, at) => ({ label, day: formatDay(at, props.now), clock: formatClock(at) })
+  const rows = [row(isBaked ? '實際出爐時間' : '預估出爐時間', bakedAt)]
+  if (momentOf(bakedAt) !== momentOf(targetAt)) rows.push(row('原訂', targetAt))
+  return rows
 })
 
 const days = computed(() => {
@@ -40,10 +39,10 @@ const days = computed(() => {
 })
 
 // 已完成的不再需要時間範圍；有一端和這一列不同天時，兩端都標示哪一天
-function rangeOf({ status, minAt, maxAt }, day) {
-  if (status === 'done' || maxAt === null || minAt === maxAt) return null
+function rangeOf({ status, hasRange, minAt, maxAt }, day) {
+  if (status === 'done' || !hasRange) return null
   const sameDay = [minAt, maxAt].every((at) => formatDay(at, props.now) === day)
-  return [minAt, maxAt].map(sameDay ? formatClock : dayAndClock).join('–')
+  return [minAt, maxAt].map(sameDay ? formatClock : momentOf).join('–')
 }
 </script>
 

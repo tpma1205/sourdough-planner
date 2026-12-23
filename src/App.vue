@@ -57,13 +57,13 @@ main {
   padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
   overflow-anchor: none; /* 不然標示出現時 Chrome 可能自己往下捲，蓋住第一行 */
 }
-.noticed { --safe-top: 0px; } /* 說明在最上面，由它避開 */
+.noticed > :not(.notices) { --safe-top: 0px; } /* 說明在最上面，由它避開 */
 .notices {
   position: sticky; /* 捲到下面按儲存時也看得到 */
   top: 0;
   z-index: 2;
 }
-.notices > :first-child { border-top: env(safe-area-inset-top) solid transparent; }
+.notices > :first-child { border-top: var(--safe-top) solid transparent; }
 .error {
   padding: var(--space-2) var(--space-4);
   background: var(--danger);

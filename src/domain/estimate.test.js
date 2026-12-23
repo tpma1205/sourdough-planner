@@ -1,14 +1,8 @@
 import { expect, test } from 'vitest'
-import { completeStage, estimateBatch, initialDocument, sampleRecipe, startBatch } from './index.js'
+import { MINUTE, adjustStage, completeStage, estimateBatch, initialDocument, sampleRecipe, startBatch, undoStage } from './index.js'
+import { at } from './testing.js'
 
-const MINUTE = 60_000
 const HOUR = 60 * MINUTE
-
-// '12:25' → 開工當天的時刻；第二個參數是過了幾天
-const at = (clock, days = 0) => {
-  const [hours, minutes] = clock.split(':').map(Number)
-  return Date.UTC(2026, 0, 5 + days, hours, minutes)
-}
 
 // 用範例配方現在開始，stages 是改過的流程設定
 const started = (now = at('12:25'), stages = {}) =>
@@ -37,7 +31,7 @@ test('行為表「完全照計畫」：開工時就排出每個階段的時刻�
     ['第 4 次拉伸折疊', at('15:55')],
     ['分割預整型', at('17:55')],
     ['最終整型，入發酵籃，放冰箱', at('18:20')],
-    ['入爐加蓋', at('08:20', 1)],
+    ['入爐加蓋，烤箱 250°C', at('08:20', 1)],
     ['開蓋，降到 230°C', at('08:40', 1)],
     ['出爐', at('09:00', 1)],
     ['結束批次', at('10:00', 1)],
@@ -160,26 +154,23 @@ test('折疊排得比基礎發酵還久：預整型不會早於最後一次折�
 })
 
 test('調整量：目前階段連同時間範圍一起平移，後面的預估跟著變', () => {
-  const adjusted = (document, minutes) => ({ ...document.batch, adjustment: minutes * MINUTE })
-
-  const autolyse = adjusted(started(at('12:25')), 5)
+  const autolyse = adjustStage(started(at('12:25')), 5, at('12:25')).batch
   expect(stageAt(autolyse, at('12:25'), '加魯邦種').at).toBe(at('13:30'))
   expect(stageAt(autolyse, at('12:25'), '加鹽').at).toBe(at('14:00'))
   expect(stageAt(autolyse, at('12:25'), '預整型')).toMatchObject({ at: at('18:00'), minAt: at('17:30'), maxAt: at('18:30') })
   expect(estimateBatch(autolyse, at('12:25')).bakedAt).toBe(at('09:00', 1))
 
   const folded = completedAt([at('13:25'), at('13:55'), at('14:25'), at('14:55'), at('15:25'), at('15:55')])
-  const bulk = adjusted(folded, -10)
+  const bulk = adjustStage(folded, -10, at('16:00')).batch
   expect(stageAt(bulk, at('16:00'), '預整型')).toMatchObject({ at: at('17:45'), minAt: at('17:15'), maxAt: at('18:15') })
   expect(stageAt(bulk, at('16:00'), '放冰箱').at).toBe(at('18:10'))
 })
 
 test('調整量：冷藏的時間範圍平移，達得到目標時出爐不變，達不到時跟著範圍走', () => {
-  const adjusted = (batch, minutes) => ({ ...batch, adjustment: minutes * MINUTE })
-  const bakedAt = (batch, now) => estimateBatch(batch, now).bakedAt
+  const bakedAfterAdding = (batch, now) => estimateBatch(adjustStage({ batch }, 5, now).batch, now).bakedAt
 
-  expect(bakedAt(adjusted(inFridgeAt(at('17:55'), at('18:20')), 5), at('18:20'))).toBe(at('09:00', 1))
-  expect(bakedAt(adjusted(inFridgeAt(at('20:25'), at('20:50')), 5), at('20:50'))).toBe(at('09:35', 1))
+  expect(bakedAfterAdding(inFridgeAt(at('17:55'), at('18:20')), at('18:20'))).toBe(at('09:00', 1))
+  expect(bakedAfterAdding(inFridgeAt(at('20:25'), at('20:50')), at('20:50'))).toBe(at('09:35', 1))
 })
 
 test('還沒開工：以現在開工估算，不需要開工時刻', () => {
@@ -262,4 +253,16 @@ test('每個階段標明已完成、進行中或未到；還沒開工和冷卻�
   ])
   expect(statuses({ recipe: sampleRecipe() })).toEqual(Array(12).fill('upcoming'))
   expect(statuses(completedAt(Array(12).fill(at('13:25'))).batch)).toEqual(Array(12).fill('done'))
+})
+
+test('開蓋烤完成才算已經出爐，復原後又不算', () => {
+  const { batch } = completedAt([
+    at('13:25'), at('13:55'), at('14:25'), at('14:55'), at('15:25'), at('15:55'),
+    at('17:55'), at('18:20'), at('08:20', 1), at('08:40', 1),
+  ])
+  const baked = completeStage({ batch }, at('09:05', 1))
+
+  expect(estimateBatch(batch, at('09:00', 1)).isBaked).toBe(false)
+  expect(estimateBatch(baked.batch, at('09:05', 1)).isBaked).toBe(true)
+  expect(estimateBatch(undoStage(baked).batch, at('09:05', 1)).isBaked).toBe(false)
 })

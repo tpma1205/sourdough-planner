@@ -1,7 +1,6 @@
 import { reset } from 'cloudflare:test'
-import { exports } from 'cloudflare:workers'
 import { afterEach, expect, test } from 'vitest'
-import { PAGE, call } from './service.js'
+import { PAGE, call, sendText } from './service.js'
 
 afterEach(reset)
 
@@ -40,7 +39,5 @@ test('不用登入就能回答瀏覽器的預檢', async () => {
 test('沒有這個操作時回 404，內容不是 JSON 時回 400', async () => {
   expect((await call('GET', '/')).status).toBe(404)
   expect((await call('DELETE', '/document')).status).toBe(404)
-
-  const request = new Request('https://service.test/setup', { method: 'POST', headers: { Origin: PAGE }, body: '不是 JSON' })
-  expect((await exports.default.fetch(request)).status).toBe(400)
+  expect((await sendText('POST', '/setup', '不是 JSON')).status).toBe(400)
 })

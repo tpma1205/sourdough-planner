@@ -1,17 +1,15 @@
 <script setup>
 // 離線時一直看得到的標示，說明畫面上的資料是什麼時候讀到的
-import { computed } from 'vue'
-import { formatClock, formatDay } from '../domain/index.js'
+import { formatMoment } from '../domain/index.js'
 import { useNow } from '../composables/useNow.js'
 
-const props = defineProps({ readAt: { type: Number, required: true } })
+defineProps({ readAt: { type: Number, required: true } })
 
 const { now } = useNow()
-const moment = computed(() => `${formatDay(props.readAt, now.value)} ${formatClock(props.readAt)}`)
 </script>
 
 <template>
-  <p role="status">離線，資料讀取時間：{{ moment }}</p>
+  <p role="status">離線，資料讀取時間：{{ formatMoment(readAt, now) }}</p>
 </template>
 
 <style scoped>

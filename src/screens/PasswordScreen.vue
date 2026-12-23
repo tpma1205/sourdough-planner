@@ -2,6 +2,7 @@
 // 還沒登入時只看得到這個畫面：第一次使用時設定密碼，之後每台裝置輸入一次。
 import { computed, ref } from 'vue'
 import { useAccess } from '../sync/useAccess.js'
+import { useConfirm } from '../composables/useConfirm.js'
 import { useUnsaved } from '../composables/useUnsaved.js'
 import ActionButton from '../components/ActionButton.vue'
 
@@ -35,6 +36,20 @@ async function submit() {
   isBusy.value = true
   await (access.value === 'setup' ? setUp : logIn)(password.value)
   isBusy.value = false
+  if (lost.value) confirmReplacing(lost.value)
+}
+
+const ask = useConfirm()
+async function confirmReplacing({ recipes, batch }) {
+  const confirmed = await ask({
+    title: '這台裝置的資料會換掉',
+    text: '登入後改用同步的資料。以下是這台裝置自己的內容，換掉後無法復原：',
+    items: [...recipes.map(({ name }) => `配方「${name}」`), ...(batch ? [`目前的批次「${batch.recipe.name}」`] : [])],
+    cancel: '先不登入',
+    action: '換掉並登入',
+  })
+  if (confirmed) replaceOwn()
+  else keepOwn()
 }
 </script>
 
@@ -48,19 +63,6 @@ async function submit() {
       <h1>連不上資料服務</h1>
       <p>請確認網路後再試一次。</p>
       <ActionButton @click="check">再試一次</ActionButton>
-    </template>
-
-    <template v-else-if="access === 'replacing'">
-      <h1>這台裝置的資料會換掉</h1>
-      <p>登入後改用同步的資料。以下是這台裝置自己的內容，換掉後無法復原：</p>
-      <ul>
-        <li v-for="recipe in lost.recipes" :key="recipe.id">配方「{{ recipe.name }}」</li>
-        <li v-if="lost.batch">目前的批次「{{ lost.batch.recipe.name }}」</li>
-      </ul>
-      <div class="choices">
-        <ActionButton variant="quiet" @click="keepOwn">先不登入</ActionButton>
-        <ActionButton variant="danger" @click="replaceOwn">換成同步的資料</ActionButton>
-      </div>
     </template>
 
     <form v-else @submit.prevent="submit">
@@ -103,8 +105,6 @@ label { font-weight: 600; }
 .input { width: 100%; margin: var(--space-2) 0; }
 .visible { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); font-weight: 400; }
 .visible input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
-li { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 @media (min-width: 900px) {
   main { padding-top: 15vh; }
 }

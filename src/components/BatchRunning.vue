@@ -21,12 +21,6 @@ const countdown = computed(() => {
   if (timing === 'due' || timing === 'ready') return null
   return timing === 'overdue' ? formatOverdue(remaining) : formatCountdown(remaining)
 })
-// 有時間範圍的階段要說明正在數哪一端
-const countsTo = computed(() => {
-  const { timing, minAt, maxAt } = stage.value
-  if (timing === 'check') return '距離最長時間'
-  return timing === 'waiting' && minAt !== maxAt ? '距離最短時間' : ''
-})
 const temperature = computed(() => {
   const { min, max } = stage.value.temperature
   return min === max ? min : `${min}–${max}`
@@ -57,7 +51,7 @@ async function confirmAbandon() {
       <div class="countdown">
         <p id="countdown-label" class="label">
           <span class="message" :class="{ big: countdown === null }" role="status">{{ stage.message }}</span>
-          <span v-if="countsTo">{{ countsTo }}</span>
+          <span v-if="stage.countsTo">{{ stage.countsTo }}</span>
         </p>
         <p
           v-if="countdown !== null"
@@ -112,9 +106,9 @@ async function confirmAbandon() {
 .label { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .message { font-weight: 600; }
 /* 和一行文字加倒數一樣高，狀態改變時下面的按鈕才不會移位 */
-.message.big { font-size: min(7rem, 23cqi); line-height: calc(1.5 * var(--text-body) + min(11rem, 43cqi)); }
-.countdown .figure { font-size: min(11rem, 43cqi); line-height: 1; margin-left: -0.04em; }
-.countdown .figure.long { font-size: min(11rem, 27cqi); }
+.message.big { font-size: var(--text-clock-message); line-height: calc(1.5 * var(--text-body) + var(--text-clock)); }
+.countdown .figure { font-size: var(--text-clock); line-height: 1; margin-left: -0.04em; }
+.countdown .figure.long { font-size: var(--text-clock-long); }
 .fact { color: var(--on-panel-soft); }
 
 h2 { margin-bottom: var(--space-2); }

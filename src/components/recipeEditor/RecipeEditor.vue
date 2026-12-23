@@ -1,10 +1,10 @@
 <script setup>
 // 編輯一份配方。輸入都先留在草稿裡，按下儲存才寫進資料文件。
 // 每個區塊是一個元件，用 v-model 拿到同一份草稿；要增加可設定的東西時，加一個區塊並放進下面的版面。
-import { computed, ref, shallowRef, toRaw, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import {
-  PART_NAMES, calculateRecipe, changedParts, draftProblems, followLatest, formatPercent, recipeFromDraft, saveRecipe,
-  startDraft,
+  PART_NAMES, calculateRecipe, clashingParts, draftProblems, editedParts, formatPercent, markSaved, receiveRecipe,
+  recipeFromDraft, saveRecipe, startEditing,
 } from '../../domain/index.js'
 import { useDocument } from '../../sync/useDocument.js'
 import { confirmLeave } from '../../composables/useRoute.js'
@@ -23,7 +23,11 @@ const emit = defineEmits(['unsaved']) // 帶著 true 或 false：現在離開會
 
 const { update, dismissError } = useDocument()
 
-const draft = ref(startDraft(props.recipe))
+const editing = ref(startEditing(props.recipe))
+const draft = computed({
+  get: () => editing.value.draft,
+  set: (changed) => { editing.value.draft = changed },
+})
 const edited = computed(() => recipeFromDraft(draft.value))
 const result = computed(() => calculateRecipe(edited.value))
 
@@ -33,19 +37,13 @@ const problemsOf = (...fields) => problems.value
   .map(({ message }) => message)
 
 // 另一台裝置改了這份配方時，這裡沒改過的項目跟著更新，改過的留在草稿裡，按下儲存才寫入
-const base = shallowRef(props.recipe) // 草稿依據的配方
-const changes = computed(() => changedParts(base.value, edited.value))
-const contested = ref([]) // 這裡改過之後，另一台裝置也改了的項目
-const overwrites = computed(() => changes.value.filter((part) => contested.value.includes(part)))
 watch(() => props.recipe, (latest) => {
-  if (!latest) return
-  contested.value.push(...changedParts(base.value, latest).filter((part) => changes.value.includes(part)))
-  draft.value = followLatest(toRaw(draft.value), base.value, latest)
-  base.value = latest
+  if (latest) editing.value = receiveRecipe(toRaw(editing.value), latest)
 })
+const clashes = computed(() => clashingParts(editing.value).map((part) => PART_NAMES[part]))
 
 const isDeleted = computed(() => !props.recipe)
-const isUnsaved = computed(() => changes.value.length > 0 || isDeleted.value)
+const isUnsaved = computed(() => editedParts(editing.value).length > 0 || isDeleted.value)
 watch(isUnsaved, (unsaved) => emit('unsaved', unsaved))
 confirmLeave(() => isUnsaved.value)
 
@@ -56,9 +54,7 @@ const status = computed(() => {
   if (problems.value.length > 1) return `${problems.value[0].message}，另外還有 ${problems.value.length - 1} 個地方要改`
   if (problems.value.length) return problems.value[0].message
   if (isDeleted.value) return '這份配方已在另一台裝置刪除，儲存會重新加入'
-  if (overwrites.value.length) {
-    return `另一台裝置也改了${overwrites.value.map((part) => PART_NAMES[part]).join('、')}，儲存會換成這裡的`
-  }
+  if (clashes.value.length) return `另一台裝置也改了${clashes.value.join('、')}，儲存會換成這裡的`
   if (isUnsaved.value) return '有未儲存的變更'
   return props.isNew ? '還沒有儲存' : '已儲存'
 })
@@ -72,8 +68,7 @@ async function save() {
   saving.value = false
   if (!saved) return
 
-  base.value = recipe
-  contested.value = []
+  editing.value = markSaved(toRaw(editing.value), recipe)
   if (props.isNew) location.replace(`#/recipes/${recipe.id}`)
 }
 </script>
@@ -113,7 +108,7 @@ form :deep(h2) { margin-bottom: var(--space-2); }
 /* 手機：主面板釘在頂端，往下改材料時仍看得到總含水率，所以排成矮矮的一條 */
 h1 { display: none; }
 .hydration { display: flex; justify-content: space-between; align-items: center; }
-.hydration .figure { font-size: 4rem; line-height: 0.9; }
+.hydration .figure { font-size: var(--text-readout-pinned); line-height: 0.9; }
 .percent { font-size: 0.5em; margin-left: 0.08em; }
 .main-hydration { color: var(--on-panel-soft); font-size: var(--text-note); }
 
