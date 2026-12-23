@@ -1,16 +1,20 @@
 <script setup>
 import { computed } from 'vue'
+import { newRecipe } from '../domain/index.js'
 import { useDocument } from '../sync/useDocument.js'
-import RecipeOverview from '../components/RecipeOverview.vue'
+import RecipeEditor from '../components/recipeEditor/RecipeEditor.vue'
 
 const props = defineProps({ recipeId: { type: String, required: true } })
 
 const { doc } = useDocument()
-const recipe = computed(() => doc.value.recipes.find(({ id }) => id === props.recipeId))
+const isNew = computed(() => props.recipeId === 'new')
+const recipe = computed(() => (
+  isNew.value ? newRecipe(crypto.randomUUID()) : doc.value.recipes.find(({ id }) => id === props.recipeId)
+))
 </script>
 
 <template>
-  <RecipeOverview v-if="recipe" :recipe="recipe" />
+  <RecipeEditor v-if="recipe" :key="recipeId" :recipe="recipe" :is-new="isNew" />
   <p v-else class="missing">找不到這份配方，<a href="#/recipes">回到配方清單</a>。</p>
 </template>
 

@@ -1,9 +1,9 @@
 <script setup>
 import { computed } from 'vue'
-import { calculateRecipe, formatGrams, formatPercent } from '../domain/index.js'
+import { calculateRecipe, copyRecipe, formatGrams, formatPercent, removeRecipe } from '../domain/index.js'
 import { useDocument } from '../sync/useDocument.js'
 
-const { doc } = useDocument()
+const { doc, update } = useDocument()
 
 const rows = computed(() => doc.value.recipes.map((recipe) => {
   const { hydration, doughWeight } = calculateRecipe(recipe)
@@ -14,19 +14,37 @@ const rows = computed(() => doc.value.recipes.map((recipe) => {
     doughWeight: formatGrams(doughWeight),
   }
 }))
+
+// 複製多半是為了微調，所以直接打開複本
+async function copy(id) {
+  const copyId = crypto.randomUUID()
+  if (await update((current) => copyRecipe(current, id, copyId))) location.hash = `#/recipes/${copyId}`
+}
+
+function remove({ id, name }) {
+  if (confirm(`要刪除「${name}」嗎？刪除後無法復原。`)) update((current) => removeRecipe(current, id))
+}
 </script>
 
 <template>
   <div class="list">
-    <h1>配方</h1>
-    <ul>
+    <header>
+      <h1>配方</h1>
+      <a class="add" href="#/recipes/new">＋ 新增配方</a>
+    </header>
+    <ul v-if="rows.length">
       <li v-for="row in rows" :key="row.id">
-        <a :href="`#/recipes/${row.id}`">
+        <a class="recipe" :href="`#/recipes/${row.id}`">
           <span class="name">{{ row.name }}<span class="note">麵團總重 {{ row.doughWeight }} g</span></span>
           <span class="hydration"><span class="note">總含水率</span><span class="figure">{{ row.hydration }}<span class="unit"> %</span></span></span>
         </a>
+        <div class="actions">
+          <button type="button" :aria-label="`複製${row.name}`" @click="copy(row.id)">複製</button>
+          <button type="button" :aria-label="`刪除${row.name}`" @click="remove(row)">刪除</button>
+        </div>
       </li>
     </ul>
+    <p v-else class="empty">還沒有配方。新增一份，就能算出含水率和重量，也才能開始批次。</p>
   </div>
 </template>
 
@@ -36,18 +54,45 @@ const rows = computed(() => doc.value.recipes.map((recipe) => {
   margin: 0 auto;
   padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-5);
 }
-h1 { margin-bottom: var(--space-3); }
-a {
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
+.add {
+  display: grid;
+  align-items: center;
+  min-height: var(--tap);
+  padding-left: var(--space-3);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+li, .empty { border-top: 1px solid var(--line); }
+.empty { padding-top: var(--space-3); }
+.recipe {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
   min-height: var(--tap);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
   text-decoration: none;
 }
-.name { font-weight: 600; }
+.name { font-weight: 600; overflow-wrap: anywhere; }
 .note { display: block; font-weight: 400; }
 .hydration { flex: none; text-align: right; }
+
+.actions { display: flex; gap: var(--space-3); margin-left: calc(-1 * var(--space-2)); }
+.actions button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  background: none;
+  border: 0;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  li { display: flex; align-items: center; gap: var(--space-4); }
+  .recipe { flex: 1; padding: var(--space-3) 0; }
+  .actions { margin: 0; gap: 0; }
+}
 </style>

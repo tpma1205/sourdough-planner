@@ -1,11 +1,13 @@
 <script setup>
 // 首頁和配方共用的版面：主面板放現在最重要的一個數字，其餘內容接在後面。
 // 手機上下排列；電腦左右並排，主面板固定不捲動。
+// pinned：手機上主面板也釘在頂端，內容要排得夠矮。
+defineProps({ pinned: { type: Boolean, default: false } })
 </script>
 
 <template>
   <div class="layout">
-    <header class="panel"><slot name="panel" /></header>
+    <header class="panel" :class="{ pinned }"><slot name="panel" /></header>
     <div class="content"><slot /></div>
   </div>
 </template>
@@ -15,6 +17,12 @@
   padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-4);
   background: var(--panel);
   color: var(--on-panel);
+}
+.pinned {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3);
 }
 .content {
   display: grid;

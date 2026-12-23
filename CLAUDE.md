@@ -21,7 +21,7 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 
 1. **領域核心 `src/domain/`**：純函式，所有重量與時間的計算都在這裡，包括顯示取位。「現在」和新的 id 由呼叫端傳入；這一層只 import 同層的檔案。外部一律從 `index.js` 取用。一個主題一個檔案，配上同名的 `*.test.js`，並在 `index.js` 加一行 `export *`。
 2. **同步層 `src/sync/`**：讀寫資料文件。`deviceStore.js` 開頭寫明儲存介面（`read`／`write`），換儲存方式時實作同樣的介面，並在 `useDocument.js` 換上。
-3. **畫面 `src/screens/`、`src/components/`、`src/composables/`**：只透過 `useDocument()` 讀寫資料，數字都向領域核心要，自己只負責排版和單位。`#/` 是批次，`#/recipes` 是配方清單，`#/recipes/:id` 是單一配方。
+3. **畫面 `src/screens/`、`src/components/`、`src/composables/`**：只透過 `useDocument()` 讀寫資料，數字都向領域核心要，自己只負責排版和單位。`#/` 是批次，`#/recipes` 是配方清單，`#/recipes/new` 是新增配方，`#/recipes/:id` 是編輯配方。
 
 ## 資料文件
 
@@ -29,6 +29,7 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 - 修改一律用 `update((doc) => 新的 doc)`，傳入純函式，`version` 由寫入規則遞增。回傳 `false` 表示沒有存成功，畫面已顯示最新資料；不自動重送。
 - 配方存比例，不存克數，形狀見 `sampleRecipe()`。比例是小數（0.75 就是 75%），不先四捨五入。
 - 新增欄位時，裝置上既有的文件不會有它，讀取的地方要給預設值。
+- `recipes` 可以是空的：最後一份配方也能刪除，用到配方的畫面都要處理。
 - 批次只存配方副本、時刻和調整量，形狀寫在 `src/domain/batch.js` 開頭；倒數與預估一律現算，不存回去。時刻和時間長度是毫秒，流程設定的時間是分鐘。
 - 每個階段的時刻和出爐時間一律向 `estimateBatch(batch, now)` 要（`src/domain/estimate.js`），還沒開工的批次也可以。目標出爐時間讀它回傳的 `targetAt`，不直接讀 `batch.targetAt`，舊批次沒有存。
 - 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`；配方只存改過的部分（`recipe.stages`）。
@@ -48,4 +49,5 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 - 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`、階段 `stage`、基礎發酵 `bulk`、完成 `completion`、目標出爐時間 `targetAt`、預估出爐時間 `bakedAt`。
 - 顏色、字級、間距用 `src/styles/tokens.css` 的變數，深淺色在同一行用 `light-dark()` 定義。可以按的東西至少 `--tap` 高；重量和時間加上 `.figure`。
 - 主面板（`ReadoutLayout`）只放當下最重要的一個數字。
+- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。
 - repo 是公開的：密碼、金鑰、email、個人配方都不進 repo，測試資料也一樣。

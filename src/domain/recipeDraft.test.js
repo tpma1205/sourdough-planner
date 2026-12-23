@@ -1,0 +1,125 @@
+import { expect, test } from 'vitest'
+import {
+  calculateRecipe, changeLoaves, draftProblems, recipeFromDraft, sampleRecipe, startDraft,
+} from './index.js'
+
+test('打開配方就存回去，克數和含水率都不變', () => {
+  const result = calculateRecipe(recipeFromDraft(startDraft(sampleRecipe())))
+
+  expect(result.ingredients.flours).toEqual([{ name: '高筋麵粉', grams: expect.closeTo(450) }])
+  expect(result.ingredients.water).toBeCloseTo(325)
+  expect(result.doughWeight).toBeCloseTo(885)
+  expect(result.hydration).toBeCloseTo(0.75)
+})
+
+test('改水的克數：其他材料克數不變，麵團總重和總含水率跟著變', () => {
+  const draft = startDraft(sampleRecipe())
+  draft.grams.water = 350
+  const result = calculateRecipe(recipeFromDraft(draft))
+
+  expect(result.ingredients.flours[0].grams).toBeCloseTo(450)
+  expect(result.ingredients.levain).toBeCloseTo(100)
+  expect(result.ingredients.salt).toBeCloseTo(10)
+  expect(result.doughWeight).toBeCloseTo(910)
+  expect(result.hydration).toBeCloseTo(0.8) // (350 + 50) ÷ 500
+})
+
+test('改草稿不會動到原本的配方', () => {
+  const recipe = sampleRecipe()
+  const draft = startDraft(recipe)
+  draft.recipe.levain.hydration = 0.5
+  draft.grams.flours[0].grams = 0
+
+  expect(recipe).toEqual(sampleRecipe())
+})
+
+test('改顆數：比例和每顆麵團重不變，1 顆改 2 顆得到粉 900、水 650、魯邦種 200、鹽 20', () => {
+  const draft = changeLoaves(startDraft(sampleRecipe()), 2)
+  const result = calculateRecipe(recipeFromDraft(draft))
+
+  expect(draft.grams.flours).toEqual([{ name: '高筋麵粉', grams: expect.closeTo(900) }])
+  expect(draft.grams.water).toBeCloseTo(650)
+  expect(draft.grams.levain).toBeCloseTo(200)
+  expect(draft.grams.salt).toBeCloseTo(20)
+  expect(result.doughPerLoaf).toBeCloseTo(885)
+  expect(result.hydration).toBeCloseTo(0.75)
+})
+
+test('重新輸入顆數的途中清空或打出 0，材料克數先不動，最後仍依原本的顆數縮放', () => {
+  const cleared = changeLoaves(changeLoaves(startDraft(sampleRecipe()), 2), NaN)
+  expect(cleared.grams.water).toBeCloseTo(650)
+
+  const retyped = changeLoaves(changeLoaves(cleared, 0), 3)
+  expect(retyped.grams.water).toBeCloseTo(975)
+  expect(retyped.recipe.loaves).toBe(3)
+})
+
+// 改過的範例配方有哪些欄位不能儲存
+function problemFields(change) {
+  const draft = startDraft(sampleRecipe())
+  change(draft)
+  return draftProblems(draft).map(({ field }) => field)
+}
+
+test('範例配方可以儲存', () => {
+  expect(draftProblems(startDraft(sampleRecipe()))).toEqual([])
+})
+
+test('任何重量為負都不能儲存，並指出是哪一項', () => {
+  expect(problemFields((draft) => { draft.grams.water = -1 })).toEqual(['water'])
+  expect(problemFields((draft) => { draft.grams.levain = -1 })).toEqual(['levain'])
+  expect(problemFields((draft) => { draft.grams.salt = -0.1 })).toEqual(['salt'])
+  expect(problemFields((draft) => {
+    draft.grams.flours.push({ name: '全麥粉', grams: -50 })
+  })).toEqual(['flours.1.grams'])
+  expect(problemFields((draft) => {
+    draft.grams.addIns.push({ name: '核桃', grams: -50 })
+  })).toEqual(['addIns.0.grams'])
+})
+
+test('不能儲存的原因寫明是哪樣材料', () => {
+  const draft = startDraft(sampleRecipe())
+  draft.grams.flours.push({ name: '全麥粉', grams: -50 })
+
+  expect(draftProblems(draft)[0].message).toBe('全麥粉的重量不能是負的')
+})
+
+test('重量是 0 可以儲存，空白不行', () => {
+  expect(problemFields((draft) => { draft.grams.salt = 0 })).toEqual([])
+  expect(problemFields((draft) => { draft.grams.salt = NaN })).toEqual(['salt'])
+})
+
+test('主麵團至少要有一種粉大於 0 g，否則算不出粉配比', () => {
+  expect(problemFields((draft) => { draft.grams.flours[0].grams = 0 })).toEqual(['flours'])
+  expect(problemFields((draft) => { draft.grams.flours = [] })).toEqual(['flours'])
+})
+
+test('顆數必須是正整數', () => {
+  for (const loaves of [0, -1, 1.5, NaN]) {
+    expect(problemFields((draft) => { draft.recipe.loaves = loaves })).toEqual(['loaves'])
+  }
+})
+
+test('失重率在 0% 以上且小於 100%', () => {
+  for (const lossRate of [-0.01, 1, NaN]) {
+    expect(problemFields((draft) => { draft.recipe.lossRate = lossRate })).toEqual(['lossRate'])
+  }
+  for (const lossRate of [0, 0.999]) {
+    expect(problemFields((draft) => { draft.recipe.lossRate = lossRate })).toEqual([])
+  }
+})
+
+test('魯邦種含水率不能是負的或空白，否則魯邦種裡的水或粉會是負的', () => {
+  for (const hydration of [-0.5, NaN]) {
+    expect(problemFields((draft) => { draft.recipe.levain.hydration = hydration }))
+      .toEqual(['levainHydration'])
+  }
+})
+
+test('配方、粉和配料都要有名稱', () => {
+  expect(problemFields((draft) => { draft.recipe.name = ' ' })).toEqual(['name'])
+  expect(problemFields((draft) => {
+    draft.grams.flours[0].name = ''
+    draft.grams.addIns.push({ name: '', grams: 0 })
+  })).toEqual(['flours.0.name', 'addIns.0.name'])
+})
