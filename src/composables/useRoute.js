@@ -4,6 +4,7 @@
 //   #/recipes/new  新增配方
 //   #/recipes/:id  單一配方
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { useUnsaved } from './useUnsaved.js'
 
 const hash = ref(location.hash)
 let mayLeave = () => true
@@ -23,6 +24,7 @@ export const useRoute = () => route
 
 // 在元件的 setup 裡呼叫：hasUnsaved() 為 true 時，換畫面或關掉網頁前先確認。
 export function confirmLeave(hasUnsaved) {
+  useUnsaved(hasUnsaved)
   const onBeforeUnload = (event) => { if (hasUnsaved()) event.preventDefault() }
   addEventListener('beforeunload', onBeforeUnload)
   mayLeave = () => !hasUnsaved() || confirm('變更還沒有儲存，要放棄嗎？')

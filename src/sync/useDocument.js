@@ -1,6 +1,8 @@
 // 全站共用的資料文件。畫面只從這裡讀寫，不知道資料存在哪裡。
 import { ref, shallowReadonly, shallowRef, watch } from 'vue'
 import { applyChanges, newerDocument } from '../domain/index.js'
+import { offline, readAt } from './connection.js'
+import { device } from './device.js'
 import { serviceStore as store } from './serviceStore.js'
 import { useAccess } from './useAccess.js'
 
@@ -12,15 +14,23 @@ let timer = null
 let isSaving = false
 const waiting = [] // 前一次還在存時按下、還沒送出的修改
 
+// 沒有收到回應時，資料服務也可能已經存了，所以要先看過內容
+const NOT_REACHED = '沒有存成功，因為連不上資料服務。恢復連線後，先看過畫面上的內容再試一次。'
+
+// 登入後先顯示這台裝置最後一次讀到的，不必等網路；登出後清掉
 const { access } = useAccess()
-watch(access, () => {
-  doc.value = null
+watch(access, (state) => {
+  const last = state === 'granted' ? device.last() : null
+  doc.value = last?.document ?? null
+  readAt.value = last?.readAt ?? null
+  offline.value = null
   error.value = ''
   follow()
 }, { immediate: true })
 document.addEventListener('visibilitychange', follow)
+addEventListener('online', follow)
 
-// 登入後和回到前景時立即讀取，畫面開著時每 15 秒讀一次，在背景時停止
+// 登入後、回到前景和恢復連線時立即讀取，畫面開著時每 15 秒讀一次，在背景時停止
 function follow() {
   clearInterval(timer)
   if (access.value !== 'granted' || document.hidden) return
@@ -33,13 +43,18 @@ async function load() {
   try {
     show(await store.read())
   } catch {
-    if (!doc.value) error.value = '讀不到配方資料，請重新整理再試一次。'
+    offline.value ??= true
+    if (!doc.value) error.value = '連不上資料服務，還沒有讀到資料。恢復連線後會自動讀取。'
   }
 }
 
 // 訊息說的是當時的資料，換上較新的資料就收掉
 function show(received) {
-  const latest = newerDocument(doc.value, received)
+  // 開啟後第一次收到的一律採用；裝置上保存的那份只是還沒收到之前先看的
+  const latest = offline.value === null ? received : newerDocument(doc.value, received)
+  offline.value = false
+  readAt.value = Date.now()
+  device.keepLast(latest, readAt.value)
   if (latest === doc.value) return
   doc.value = latest
   error.value = ''
@@ -66,7 +81,13 @@ async function saveWaiting() {
   isSaving = false
 }
 
+// 離線時不送出也不留著補送，只趁這時再試著連線一次。
 async function save(change) {
+  if (offline.value) {
+    error.value = NOT_REACHED
+    load()
+    return false
+  }
   try {
     const proposed = change(doc.value)
     if (proposed === doc.value) return true // 沒有東西要改
@@ -75,7 +96,7 @@ async function save(change) {
     error.value = saved ? '' : '另一台裝置剛更新過，已顯示最新資料，這次的變更沒有存。'
     return saved
   } catch {
-    error.value = '沒有存成功，請再試一次。'
+    error.value = offline.value ? NOT_REACHED : '沒有存成功，請再試一次。'
     return false
   }
 }
@@ -86,5 +107,15 @@ function dismissError() {
 }
 
 export function useDocument() {
-  return { doc: shallowReadonly(doc), error: shallowReadonly(error), update, dismissError }
+  return {
+    doc: shallowReadonly(doc),
+    error: shallowReadonly(error),
+    offline: shallowReadonly(offline), // null：這次開啟後還沒有結果
+    readAt: shallowReadonly(readAt), // doc 是什麼時候讀到的
+    update,
+    dismissError,
+  }
 }
+
+// 有修改正在送出或排隊，這時重新載入網頁會弄丟
+export const hasPendingChanges = () => isSaving

@@ -1,0 +1,15 @@
+{
+  "name": "酸種排程",
+  "short_name": "酸種排程",
+  "description": "設定酸種麵包配方，並依實際進度排出每個階段的時間。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f4f1",
+  "theme_color": "#1f4f43",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

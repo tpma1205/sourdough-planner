@@ -24,7 +24,7 @@ defineProps({ pinned: { type: Boolean, default: false }, tone: { type: String, d
 .overdue { --panel: var(--panel-overdue); }
 .pinned {
   position: sticky;
-  top: 0;
+  top: var(--notice-height, 0px); /* 離線標示的下緣 */
   z-index: 1;
   padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3);
 }
@@ -40,8 +40,8 @@ defineProps({ pinned: { type: Boolean, default: false }, tone: { type: String, d
   .layout { display: grid; grid-template-columns: 2fr 3fr; }
   .panel {
     position: sticky;
-    top: var(--nav-height);
-    height: calc(100dvh - var(--nav-height));
+    top: calc(var(--nav-height) + var(--notice-height, 0px));
+    height: calc(100dvh - var(--nav-height) - var(--notice-height, 0px));
     padding: var(--space-5);
   }
   .content { width: 100%; align-content: start; padding: var(--space-5); }
