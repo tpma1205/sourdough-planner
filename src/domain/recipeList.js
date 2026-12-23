@@ -6,12 +6,15 @@ export function newRecipe(id) {
   return { ...sampleRecipe(), id, name: '新配方' }
 }
 
+// 批次用的是按下開始當下的配方，所以待開工（startedAt 是 null）的批次跟著更新，開工後就不變。
 export function saveRecipe(document, recipe) {
   const exists = document.recipes.some(({ id }) => id === recipe.id)
   const recipes = exists
     ? document.recipes.map((current) => (current.id === recipe.id ? recipe : current))
     : [...document.recipes, recipe]
-  return { ...document, recipes }
+  const { batch } = document
+  const follows = batch?.startedAt === null && batch.recipe.id === recipe.id
+  return { ...document, recipes, batch: follows ? { ...batch, recipe } : batch }
 }
 
 export function copyRecipe(document, id, copyId) {
