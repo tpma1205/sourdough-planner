@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { commitDocument, initialDocument, lostByReplacing, sampleRecipe, startBatch } from './index.js'
+import {
+  commitDocument, initialDocument, lostByReplacing, newerDocument, sampleRecipe, startBatch,
+} from './index.js'
 
 test('第一次打開的資料文件有範例配方，沒有批次', () => {
   const document = initialDocument()
@@ -27,6 +29,21 @@ test('帶著舊版本號寫入：拒絕並回傳最新資料', () => {
   const latest = commitDocument(read, { ...read, recipes: [] }).document
 
   expect(commitDocument(latest, read)).toEqual({ saved: false, document: latest })
+})
+
+test('讀到較新的資料文件就換上，第一次讀到的也是', () => {
+  const shown = { version: 4, recipes: [sampleRecipe()], batch: null }
+  const received = { version: 5, recipes: [], batch: null }
+
+  expect(newerDocument(shown, received)).toBe(received)
+  expect(newerDocument(null, received)).toBe(received)
+})
+
+test('沒有更新，或較慢的回應帶著舊資料時，顯示中的資料文件不變', () => {
+  const shown = { version: 5, recipes: [], batch: null }
+
+  expect(newerDocument(shown, { version: 5, recipes: [], batch: null })).toBe(shown)
+  expect(newerDocument(shown, { version: 4, recipes: [sampleRecipe()], batch: null })).toBe(shown)
 })
 
 const myRecipe = { ...sampleRecipe(), id: 'mine', name: '自己的配方' }

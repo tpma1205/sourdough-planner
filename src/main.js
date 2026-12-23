@@ -6,8 +6,8 @@ import './styles/base.css'
 import App from './App.vue'
 import { hasUnsavedInput } from './composables/useUnsaved.js'
 import { registerServiceWorker } from './pwa/register.js'
-import { isWriting } from './sync/serviceStore.js'
+import { hasPendingChanges } from './sync/useDocument.js'
 
 createApp(App).mount('#app')
 
-if (import.meta.env.PROD) registerServiceWorker(() => !hasUnsavedInput() && !isWriting())
+if (import.meta.env.PROD) registerServiceWorker(() => !hasUnsavedInput() && !hasPendingChanges())

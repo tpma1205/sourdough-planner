@@ -38,7 +38,7 @@ const draftOf = (recipe, mode) => ({
   gramsLoaves: recipe.loaves,
 })
 
-export const startDraft = (recipe) => draftOf(structuredClone(recipe), 'grams')
+export const startDraft = (recipe, mode = 'grams') => draftOf(structuredClone(recipe), mode)
 
 // 重量或百分比空著、不合理時，換算會弄丟輸入，要先改好才能切換。名稱、失重率和流程設定不參與換算，不受影響。
 const notConverted = /(^|\.)name$|^lossRate$|^stages\./

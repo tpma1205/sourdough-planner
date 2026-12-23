@@ -13,12 +13,15 @@ import RecipeScreen from './screens/RecipeScreen.vue'
 const screens = { batch: BatchScreen, recipes: RecipeListScreen, recipe: RecipeScreen }
 
 const { access, check } = useAccess()
-const { doc, error, offline, readAt } = useDocument()
+const { doc, error, offline, readAt, dismissError } = useDocument()
 const route = useRoute()
 const screen = computed(() => screens[route.value.screen])
 const showsOffline = computed(() => Boolean(offline.value && doc.value))
 
-watch(route, () => scrollTo(0, 0), { flush: 'post' })
+watch(route, () => {
+  dismissError()
+  scrollTo(0, 0)
+}, { flush: 'post' })
 if (access.value === 'checking') check()
 </script>
 
