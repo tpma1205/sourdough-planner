@@ -11,7 +11,7 @@ const moment = computed(() => `${formatDay(props.readAt, now.value)} ${formatClo
 </script>
 
 <template>
-  <p role="status">離線，這是 {{ moment }} 讀到的資料</p>
+  <p role="status">離線，資料讀取時間：{{ moment }}</p>
 </template>
 
 <style scoped>

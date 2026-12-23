@@ -5,6 +5,7 @@ import {
   calculateRecipe, defaultTarget, estimateBatch, formatClock, formatDateTime, formatDay, formatGrams, listIngredients,
   parseDateTime, startTimes,
 } from '../domain/index.js'
+import { useUnsaved } from '../composables/useUnsaved.js'
 import ActionButton from './ActionButton.vue'
 import IngredientList from './IngredientList.vue'
 import ReadoutLayout from './ReadoutLayout.vue'
@@ -24,6 +25,7 @@ const recipe = computed(() => props.recipes.find(({ id }) => id === selectedId.v
 const doughWeight = computed(() => formatGrams(calculateRecipe(recipe.value).doughWeight))
 
 const mode = ref('now')
+useUnsaved(() => mode.value === 'target') // 還沒排定的目標出爐時間
 const typedTarget = ref('')
 watch(mode, () => {
   if (!typedTarget.value) typedTarget.value = formatDateTime(defaultTarget(recipe.value, props.now))

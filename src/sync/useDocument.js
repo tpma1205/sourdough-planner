@@ -9,7 +9,7 @@ const doc = shallowRef(null) // null：還沒讀到
 const error = ref('')
 
 // 沒有收到回應時，資料服務也可能已經存了，所以要先看過內容
-const NOT_REACHED = '離線，沒有存成功。恢復連線後，先看過畫面上的內容再試一次。'
+const NOT_REACHED = '沒有存成功，因為連不上資料服務。恢復連線後，先看過畫面上的內容再試一次。'
 
 // 登入後先顯示這台裝置最後一次讀到的，同時讀取最新的；登出後清掉
 const { access } = useAccess()
