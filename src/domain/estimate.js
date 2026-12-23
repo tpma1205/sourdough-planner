@@ -3,6 +3,9 @@ import { stagesOf } from './stages.js'
 
 const MINUTE = 60_000
 
+// 調整量：最短和最長時間各往後移多久，提前是負的。見 countdown.js 的 adjustStage()
+export const NO_ADJUSTMENT = { min: 0, max: 0 }
+
 // 排程的唯一入口。batch 的形狀見 batch.js；還沒開工（startedAt 是 null 或沒有）時以 now 開工估算，
 // 這時只需要 recipe，想維持指定的出爐時間就加上 targetAt。
 //   bakedAt   預估出爐時間，出爐後是實際時刻
@@ -12,6 +15,7 @@ const MINUTE = 60_000
 //     startedAt      起算點
 //     at             動作做完的時刻，已完成的是實際時刻，其餘是預估
 //     minAt / maxAt  最短與最長時間到的時刻，固定時間的階段兩者相同，沒有最長時間時 maxAt 是 null
+//     hasRange       有沒有時間範圍，也就是最短和最長時間不同
 export function estimateBatch(batch, now) {
   const targetAt = batch.targetAt ?? bakedAtOf(timetable({ recipe: batch.recipe }, batch.startedAt ?? now))
   const stages = timetable({ ...batch, targetAt }, now)
@@ -20,7 +24,7 @@ export function estimateBatch(batch, now) {
 
 const bakedAtOf = (stages) => stages.find(({ key }) => key === 'openBake').at
 
-function timetable({ recipe, targetAt = null, startedAt = null, completions = [], adjustment = 0 }, now) {
+function timetable({ recipe, targetAt = null, startedAt = null, completions = [], adjustment = NO_ADJUSTMENT }, now) {
   const flow = stagesOf(recipe)
   const currentIndex = startedAt === null ? -1 : completions.length
   const rows = []
@@ -29,10 +33,9 @@ function timetable({ recipe, targetAt = null, startedAt = null, completions = []
     const completion = completions[index]
     const previousAt = rows.at(-1)?.at ?? startedAt ?? now
     const stageStartedAt = stage.key === 'bulk' ? rows[0].at : previousAt // 收尾從加魯邦種的完成起算
-    const shift = completion?.adjustment ?? (index === currentIndex ? adjustment : 0)
-    const after = (minutes) => stageStartedAt + minutes * MINUTE + shift
-    const minAt = after(minMinutes)
-    const maxAt = maxMinutes === null ? null : after(maxMinutes)
+    const { min, max } = completion?.adjustment ?? (index === currentIndex ? adjustment : NO_ADJUSTMENT)
+    const minAt = stageStartedAt + minMinutes * MINUTE + min
+    const maxAt = maxMinutes === null ? null : stageStartedAt + maxMinutes * MINUTE + max
 
     // 冷藏發酵吸收落差，盡量準時達到目標；其他階段用時間範圍的中間值
     const planned = stage.key === 'coldProof' && targetAt !== null
@@ -47,6 +50,7 @@ function timetable({ recipe, targetAt = null, startedAt = null, completions = []
       at: completion?.at ?? Math.max(planned, previousAt, now),
       minAt,
       maxAt,
+      hasRange: maxMinutes !== null && minMinutes !== maxMinutes,
     })
   }
   return rows

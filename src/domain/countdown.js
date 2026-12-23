@@ -32,7 +32,8 @@ function timingOf({ minAt, maxAt }, now) {
   return now - maxAt < MINUTE ? 'due' : 'overdue'
 }
 
-// 加減目前正在倒數的時間點，整段時間範圍一起平移。minutes 是正的往後、負的提前。
+// 加減目前正在倒數的時間點，minutes 是正的往後、負的提前，所以倒數一定跟著變這麼多。
+// 等待中時整段時間範圍一起平移；可以檢查了之後只移最長時間，不會又退回等待中。
 // 時間已經到了再加，從現在起算；減最多減到現在，已經到了就不變
 export function adjustStage(document, minutes, now) {
   const { batch } = document
@@ -43,5 +44,9 @@ export function adjustStage(document, minutes, now) {
   const adjusted = minutes > 0
     ? Math.max(target, now) + minutes * MINUTE
     : Math.max(target + minutes * MINUTE, Math.min(target, now))
-  return { ...document, batch: { ...batch, adjustment: batch.adjustment + adjusted - target } }
+  const change = adjusted - target
+  const keepsMin = current.hasRange && now >= current.minAt
+  const { min, max } = batch.adjustment
+  const adjustment = { min: keepsMin ? min : min + change, max: max + change }
+  return { ...document, batch: { ...batch, adjustment } }
 }

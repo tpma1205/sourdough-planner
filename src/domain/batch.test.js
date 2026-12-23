@@ -196,15 +196,13 @@ test('中途放棄也是清掉批次，之後可以重新開始', () => {
   expect(currentStage(started(at('15:00'), abandoned).batch, at('15:00')).name).toBe('自解')
 })
 
-test('目前階段的調整量讓整段平移，完成時和時刻一起保存，下一個階段從 0 開始', () => {
-  const document = completedAt(Array(6).fill(at('13:25')))
-  const adjusted = { ...document, batch: { ...document.batch, adjustment: 5 * MINUTE } }
+test('目前階段的調整量讓整段平移，下一個階段從 0 開始', () => {
+  const adjusted = adjustStage(completedAt(Array(6).fill(at('13:25'))), 5, at('13:25'))
   expect(currentStage(adjusted.batch, at('17:25'))).toMatchObject({
     startedAt: at('13:25'), minAt: at('17:30'), maxAt: at('18:30'), remaining: 5 * MINUTE,
   })
 
   const { batch } = completeStage(adjusted, at('17:40'))
-  expect(batch.completions.at(-1)).toEqual({ at: at('17:40'), adjustment: 5 * MINUTE })
   expect(currentStage(batch, at('17:40'))).toMatchObject({ name: '鬆弛', minAt: at('18:00') })
 })
 

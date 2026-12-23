@@ -3,10 +3,10 @@
 //   targetAt     目標出爐時間；舊批次可能是 null，讀取一律用 estimateBatch() 的 targetAt
 //   startedAt    開工時刻，待開工時是 null
 //   completions  每個完成的時刻 at，和那個階段當時的調整量 adjustment，依序排列
-//   adjustment   目前階段的調整量，完成後歸零
+//   adjustment   目前階段的調整量 { min, max }，完成後歸零
 // 時刻和時間長度都是毫秒。目前在哪個階段由 completions 的個數決定。
 import { countdownOf } from './countdown.js'
-import { estimateBatch } from './estimate.js'
+import { NO_ADJUSTMENT, estimateBatch } from './estimate.js'
 import { listIngredients } from './ingredients.js'
 import { stagesOf } from './stages.js'
 import { startTimes } from './startTimes.js'
@@ -15,7 +15,7 @@ import { startTimes } from './startTimes.js'
 export function startBatch(document, recipeId, now) {
   if (document.batch) return document
   const recipe = document.recipes.find(({ id }) => id === recipeId)
-  const batch = { recipe, targetAt: null, startedAt: now, completions: [], adjustment: 0 }
+  const batch = { recipe, targetAt: null, startedAt: now, completions: [], adjustment: NO_ADJUSTMENT }
   return { ...document, batch: { ...batch, targetAt: estimateBatch(batch, now).targetAt } }
 }
 
@@ -24,7 +24,7 @@ export function scheduleBatch(document, recipeId, targetAt, now) {
   if (document.batch) return document
   const recipe = document.recipes.find(({ id }) => id === recipeId)
   if (startTimes({ recipe, targetAt }, now).status === 'tooLate') return document
-  return { ...document, batch: { recipe, targetAt, startedAt: null, completions: [], adjustment: 0 } }
+  return { ...document, batch: { recipe, targetAt, startedAt: null, completions: [], adjustment: NO_ADJUSTMENT } }
 }
 
 // 待開工的批次在按下開始的那一刻開工，目標出爐時間不變。已經開工就不變
@@ -38,7 +38,7 @@ export function completeStage(document, now) {
   const { batch } = document
   if (batchStatus(batch) !== 'running') return document
   const completions = [...batch.completions, { at: now, adjustment: batch.adjustment }]
-  return { ...document, batch: { ...batch, completions, adjustment: 0 } }
+  return { ...document, batch: { ...batch, completions, adjustment: NO_ADJUSTMENT } }
 }
 
 // 復原上一次的完成：退回上一個階段，起算點和調整量都和完成前一樣。第一個階段沒有可以復原的，資料文件不變

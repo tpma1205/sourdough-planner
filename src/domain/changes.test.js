@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   adjustStage, applyChanges, commitDocument, completeStage, currentStage, endBatch, initialDocument, onSeenBatch,
-  onSeenStage, startBatch,
+  onSeenStage, startBatch, undoStage,
 } from './index.js'
 
 const MINUTE = 60_000
@@ -37,7 +37,7 @@ test('完成還在存的時候按加 5 分鐘：那是按給上一個階段的�
   const complete = press(seen, (document) => completeStage(document, START + 60 * MINUTE))
   const add = press(seen, (document) => adjustStage(document, 5, START + 60 * MINUTE))
 
-  expect(saveThenApply(seen, [complete, add]).batch.adjustment).toBe(0)
+  expect(currentStage(saveThenApply(seen, [complete, add]).batch, START + 60 * MINUTE).remaining).toBe(30 * MINUTE)
 })
 
 test('加 5 分鐘還在存的時候按完成：先加再完成，兩個都算', () => {
@@ -45,9 +45,9 @@ test('加 5 分鐘還在存的時候按完成：先加再完成，兩個都算',
   const add = press(seen, (document) => adjustStage(document, 5, START))
   const complete = press(seen, (document) => completeStage(document, START + 60 * MINUTE))
 
-  expect(saveThenApply(seen, [add, complete]).batch.completions).toEqual([
-    { at: START + 60 * MINUTE, adjustment: 5 * MINUTE },
-  ])
+  const saved = saveThenApply(seen, [add, complete])
+  expect(currentStage(saved.batch, START + 60 * MINUTE)).toMatchObject({ name: '加鹽前靜置', startedAt: START + 60 * MINUTE })
+  expect(currentStage(undoStage(saved).batch, START + 60 * MINUTE).remaining).toBe(5 * MINUTE)
 })
 
 test('批次已經結束，還沒輪到的修改就不套用', () => {
