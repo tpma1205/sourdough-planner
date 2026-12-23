@@ -1,11 +1,10 @@
 <script setup>
 import { computed } from 'vue'
-import {
-  formatGrams, formatPercent, formatSaltGrams, parseNumber, parsePercent,
-} from '../../domain/index.js'
+import { formatGrams, formatPercent, formatSaltGrams } from '../../domain/index.js'
 import ModeSwitch from './ModeSwitch.vue'
 import NamedItems from './NamedItems.vue'
 import NumberField from './NumberField.vue'
+import { GRAMS, PERCENT, SALT_GRAMS } from './units.js'
 
 // 輸入其中一種，另一種由草稿換算出來，寫在附註
 const props = defineProps({
@@ -36,12 +35,12 @@ const notes = computed(() => (draft.value.mode === 'grams'
         v-model="draft.grams.flours" what="粉" field="flours" :notes="notes.flours" :problems-of="problemsOf"
       />
       <NumberField
-        v-model="draft.grams.water" label="水" :note="`總含水率 ${formatPercent(recipe.hydration)}%`" unit="g"
-        :format="formatGrams" :parse="parseNumber" :problems="problemsOf('water')"
+        v-model="draft.grams.water" label="水" :note="`總含水率 ${formatPercent(recipe.hydration)}%`"
+        v-bind="GRAMS" :problems="problemsOf('water')"
       />
       <NumberField
-        v-model="draft.grams.levain" label="魯邦種" :note="ofTotalFlour(recipe.levain.ratio)" unit="g"
-        :format="formatGrams" :parse="parseNumber" :problems="problemsOf('levain')"
+        v-model="draft.grams.levain" label="魯邦種" :note="ofTotalFlour(recipe.levain.ratio)"
+        v-bind="GRAMS" :problems="problemsOf('levain')"
       />
     </template>
     <template v-else>
@@ -50,24 +49,24 @@ const notes = computed(() => (draft.value.mode === 'grams'
         :problems-of="problemsOf"
       />
       <NumberField
-        v-model="draft.recipe.hydration" label="總含水率" :note="`水 ${formatGrams(ingredients.water)} g`" unit="%"
-        :format="formatPercent" :parse="parsePercent" :problems="problemsOf('hydration')"
+        v-model="draft.recipe.hydration" label="總含水率" :note="`水 ${formatGrams(ingredients.water)} g`"
+        v-bind="PERCENT" :problems="problemsOf('hydration')"
       />
       <NumberField
-        v-model="draft.recipe.levain.ratio" label="魯邦種" :note="`${formatGrams(ingredients.levain)} g`" unit="%"
-        :format="formatPercent" :parse="parsePercent" :problems="problemsOf('levain')"
+        v-model="draft.recipe.levain.ratio" label="魯邦種" :note="`${formatGrams(ingredients.levain)} g`"
+        v-bind="PERCENT" :problems="problemsOf('levain')"
       />
     </template>
 
     <NumberField
-      v-model="draft.recipe.levain.hydration" label="魯邦種含水率" unit="%"
-      :format="formatPercent" :parse="parsePercent" :problems="problemsOf('levainHydration')"
+      v-model="draft.recipe.levain.hydration" label="魯邦種含水率"
+      v-bind="PERCENT" :problems="problemsOf('levainHydration')"
     />
 
     <template v-if="draft.mode === 'grams'">
       <NumberField
-        v-model="draft.grams.salt" label="鹽" :note="ofTotalFlour(recipe.salt)" unit="g"
-        :format="formatSaltGrams" :parse="parseNumber" :problems="problemsOf('salt')"
+        v-model="draft.grams.salt" label="鹽" :note="ofTotalFlour(recipe.salt)"
+        v-bind="SALT_GRAMS" :problems="problemsOf('salt')"
       />
       <NamedItems
         v-model="draft.grams.addIns" what="配料" field="addIns" :notes="notes.addIns" :problems-of="problemsOf"
@@ -75,8 +74,8 @@ const notes = computed(() => (draft.value.mode === 'grams'
     </template>
     <template v-else>
       <NumberField
-        v-model="draft.recipe.salt" label="鹽" :note="`${formatSaltGrams(ingredients.salt)} g`" unit="%"
-        :format="formatPercent" :parse="parsePercent" :problems="problemsOf('salt')"
+        v-model="draft.recipe.salt" label="鹽" :note="`${formatSaltGrams(ingredients.salt)} g`"
+        v-bind="PERCENT" :problems="problemsOf('salt')"
       />
       <NamedItems
         v-model="draft.recipe.addIns" what="配料" field="addIns" amount="ratio" :notes="notes.addIns"
