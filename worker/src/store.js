@@ -5,10 +5,10 @@ import { hashPassword, verifyPassword } from './password.js'
 
 const MIN_PASSWORD_LENGTH = 8
 const MAX_FAILURES = 5
-const LOCK_MINUTES = 15
+const LOCK_MINUTES = 15 // 輸錯的次數也只記這麼久，從最後一次起算
 const MINUTE = 60_000
 
-const NO_ATTEMPTS = { failures: 0, lockedUntil: 0 }
+const NO_ATTEMPTS = { failures: 0, expiresAt: 0 }
 
 const NOT_LOGGED_IN = { status: 401, body: { error: 'not-logged-in' } }
 const INVALID_DOCUMENT = { status: 400, body: { error: 'invalid-document' } }
@@ -50,19 +50,17 @@ export class Store extends DurableObject {
     if (!stored) return { status: 409, body: { error: 'not-configured' } }
 
     const now = Date.now()
-    const { failures, lockedUntil } = this.#get('attempts')
-    if (now < lockedUntil) return locked(lockedUntil - now)
+    const recent = this.#get('attempts') ?? NO_ATTEMPTS
+    const { failures, expiresAt } = now < recent.expiresAt ? recent : NO_ATTEMPTS
+    if (failures === MAX_FAILURES) return locked(expiresAt - now)
 
     if (verifyPassword(password, stored)) {
       this.#set('attempts', NO_ATTEMPTS)
       return this.#enter()
     }
-    if (failures + 1 < MAX_FAILURES) {
-      this.#set('attempts', { failures: failures + 1, lockedUntil: 0 })
-      return { status: 401, body: { error: 'wrong-password' } }
-    }
-    this.#set('attempts', { failures: 0, lockedUntil: now + LOCK_MINUTES * MINUTE })
-    return locked(LOCK_MINUTES * MINUTE)
+    this.#set('attempts', { failures: failures + 1, expiresAt: now + LOCK_MINUTES * MINUTE })
+    if (failures + 1 === MAX_FAILURES) return locked(LOCK_MINUTES * MINUTE)
+    return { status: 401, body: { error: 'wrong-password' } }
   }
 
   logOut(token) {

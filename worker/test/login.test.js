@@ -1,6 +1,6 @@
 import { reset } from 'cloudflare:test'
 import { afterEach, expect, test, vi } from 'vitest'
-import { PASSWORD, call, logIn, read, setUp } from './service.js'
+import { PASSWORD, call, clearItem, logIn, read, setUp, write } from './service.js'
 
 afterEach(async () => {
   vi.useRealTimers()
@@ -32,20 +32,76 @@ test('還沒設定密碼時不能登入', async () => {
   expect(await logIn()).toMatchObject({ status: 409, body: { error: 'not-configured' } })
 })
 
-test('連續輸錯 5 次，暫停登入 15 分鐘，已登入的裝置不受影響', async () => {
+// 時鐘停在這個時刻，直到再設定一次
+const setClock = (time) => {
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date('2027-01-01T00:00:00Z'))
-  const { token } = (await setUp()).body
+  vi.setSystemTime(new Date(`2027-01-${time}Z`))
+}
+
+test('連續輸錯 5 次，暫停登入 15 分鐘，已登入的裝置不受影響', async () => {
+  setClock('01T00:00:00')
+  const { token, document } = (await setUp()).body
 
   await failTimes(4)
   expect(await wrongPassword()).toMatchObject({ status: 429, body: { error: 'locked', minutesLeft: 15 } })
 
-  vi.setSystemTime(new Date('2027-01-01T00:14:59Z'))
+  setClock('01T00:14:59')
   expect(await logIn(PASSWORD)).toMatchObject({ status: 429, body: { minutesLeft: 1 } })
   expect((await read(token)).status).toBe(200)
+  expect((await write(token, { ...document, recipes: [] })).status).toBe(200)
 
-  vi.setSystemTime(new Date('2027-01-01T00:15:00Z'))
+  setClock('01T00:15:00')
   expect((await logIn(PASSWORD)).status).toBe(200)
+})
+
+test('暫停期間再輸錯不會延長；暫停結束後重新計算，又有 5 次機會', async () => {
+  setClock('01T00:00:00')
+  await setUp()
+  await failTimes(5)
+
+  setClock('01T00:14:00')
+  expect((await wrongPassword()).status).toBe(429)
+
+  setClock('01T00:15:00')
+  await failTimes(4)
+  expect((await logIn()).status).toBe(200)
+})
+
+test('偶爾輸錯不會累積：最後一次輸錯 15 分鐘後就不再計算', async () => {
+  setClock('01T00:00:00')
+  await setUp()
+  await failTimes(4)
+
+  setClock('01T00:15:00')
+  expect((await wrongPassword()).status).toBe(401)
+
+  for (const day of ['02', '03', '04', '05', '06']) {
+    setClock(`${day}T08:00:00`)
+    expect((await wrongPassword()).status).toBe(401)
+  }
+  expect((await logIn()).status).toBe(200)
+})
+
+test('從最後一次輸錯起算 15 分鐘，不是第一次：慢慢猜也只有 5 次機會', async () => {
+  for (const minute of ['00', '14', '28', '42']) {
+    setClock(`01T00:${minute}:00`)
+    if (minute === '00') await setUp()
+    expect((await wrongPassword()).status).toBe(401)
+  }
+
+  setClock('01T00:56:59')
+  expect(await wrongPassword()).toMatchObject({ status: 429, body: { minutesLeft: 15 } })
+})
+
+test('開發者清除輸錯次數後，馬上可以登入', async () => {
+  await setUp()
+  await failTimes(5)
+  expect((await logIn()).status).toBe(429)
+
+  await clearItem('attempts')
+
+  expect((await logIn()).status).toBe(200)
+  expect((await wrongPassword()).status).toBe(401)
 })
 
 test('登入成功後，輸錯次數重新計算', async () => {
