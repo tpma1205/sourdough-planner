@@ -30,7 +30,7 @@ const end = () => act((document) => endBatch(document))
 </script>
 
 <template>
-  <BatchStart v-if="status === 'none'" :recipes="doc.recipes" @start="start" />
+  <BatchStart v-if="status === 'none'" :recipes="doc.recipes" :now="now" @start="start" />
   <BatchRunning v-else-if="status === 'running'" :batch="doc.batch" :now="now" @complete="complete" @abandon="end" />
   <BatchFinishing v-else :batch="doc.batch" @end="end" />
 </template>
