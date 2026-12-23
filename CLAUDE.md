@@ -13,7 +13,7 @@
 npm run dev                       # 開發伺服器，網址要帶 /sourdough-planner/
 npm test                          # 網頁的全部測試，跑完就結束
 npx vitest run -t "總含水率"       # 只跑名稱符合的測試
-npm run build && npm run preview  # 檢查正式版
+VITE_SYNC_URL=http://localhost:8787 npm run build && npm run preview  # 檢查正式版；不加網址會連到正式的資料
 
 npm --prefix worker ci            # 資料服務有自己的套件，第一次要另外安裝
 npm --prefix worker run dev       # 本機的資料服務，開發網頁時要同時開著

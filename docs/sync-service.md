@@ -11,7 +11,11 @@ npm --prefix worker test       # 從 HTTP 介面測試
 npm run dev                    # 另開一個終端機跑網頁
 ```
 
-網頁連到哪裡由 `VITE_SYNC_URL` 決定：開發時是本機，建置時是正式網址，見 `.env.development` 和 `.env.production`。要暫時換掉就設同名的環境變數，不必改檔案。
+網頁連到哪裡由 `VITE_SYNC_URL` 決定：開發時是本機，建置時是正式網址，見 `.env.development` 和 `.env.production`。要暫時換掉就設同名的環境變數，不必改檔案。在本機檢查正式版時一定要換，否則會連到正式的資料：
+
+```bash
+VITE_SYNC_URL=http://localhost:8787 npm run build && npm run preview
+```
 
 要從頭來過：停掉資料服務，刪除 `worker/.cloudflare/`。
 
