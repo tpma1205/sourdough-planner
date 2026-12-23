@@ -39,7 +39,12 @@ const draftOf = (recipe, mode) => ({
 
 export const startDraft = (recipe) => draftOf(structuredClone(recipe), 'grams')
 
-export const changeMode = (draft, mode) => draftOf(recipeFromDraft(draft), mode)
+// 重量或百分比空著、不合理時，換算會弄丟輸入，要先改好才能切換。名稱和失重率不參與換算，不受影響。
+const notConverted = /(^|\.)name$|^lossRate$/
+
+export const canChangeMode = (draft) => draftProblems(draft).every(({ field }) => notConverted.test(field))
+
+export const changeMode = (draft, mode) => (canChangeMode(draft) ? draftOf(recipeFromDraft(draft), mode) : draft)
 
 // 比例和每顆麵團重不變，材料按顆數縮放。顆數不合理時先記下輸入，材料不動。
 export function changeLoaves(draft, loaves) {
@@ -60,7 +65,15 @@ const fromGrams = ({ recipe, grams, gramsLoaves }) => withIngredients({ ...recip
 
 export function recipeFromDraft(draft) {
   const { mode, recipe } = draft
-  if (mode === 'percent') return recipe
+  if (mode === 'percent') {
+    // 複製材料，之後繼續編輯草稿才不會改到已經拿出去的配方
+    return {
+      ...recipe,
+      flours: recipe.flours.map((flour) => ({ ...flour })),
+      levain: { ...recipe.levain },
+      addIns: recipe.addIns.map((addIn) => ({ ...addIn })),
+    }
+  }
 
   const converted = fromGrams(draft)
   return {
@@ -70,6 +83,11 @@ export function recipeFromDraft(draft) {
     doughPerLoaf: isPositive(recipe.doughPerLoaf) ? converted.doughPerLoaf : recipe.doughPerLoaf,
   }
 }
+
+// 配方內容的文字，用來比較有沒有改過。數字取 9 位有效數字，換算的浮點誤差不算改過。
+export const recipeContent = (recipe) => JSON.stringify(recipe, (key, value) => (
+  typeof value === 'number' ? Number(value.toPrecision(9)) : value
+))
 
 // 不能儲存的原因。空陣列表示可以儲存；field 指出是哪個欄位，多種粉和配料是「flours.第幾項.欄位」。
 export function draftProblems({ mode, recipe, grams }) {

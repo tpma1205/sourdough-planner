@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  calculateRecipe, changeDoughPerLoaf, changeLoaves, changeMode, draftProblems, recipeFromDraft, sampleRecipe, startDraft,
+  calculateRecipe, canChangeMode, changeDoughPerLoaf, changeLoaves, changeMode, draftProblems, recipeContent,
+  recipeFromDraft, sampleRecipe, startDraft,
 } from './index.js'
 
 test('打開配方就存回去，克數和含水率都不變', () => {
@@ -286,4 +287,57 @@ test('每顆麵團重不合理時，不會另外說主麵團的粉或水小於 0
   for (const doughPerLoaf of [NaN, 0, -5]) {
     expect(fieldsOf(percentProblems((recipe) => { recipe.doughPerLoaf = doughPerLoaf }))).toEqual(['doughPerLoaf'])
   }
+})
+
+test('換算會弄丟輸入的草稿不能切換輸入方式，原本的輸入都留著', () => {
+  const blank = startDraft(sampleRecipe())
+  blank.grams.salt = NaN
+  expect(canChangeMode(blank)).toBe(false)
+  expect(changeMode(blank, 'percent')).toEqual(blank)
+
+  const incomplete = percentDraft()
+  incomplete.recipe.flours[0].share = 0.9
+  expect(canChangeMode(incomplete)).toBe(false)
+  expect(changeMode(incomplete, 'grams')).toEqual(incomplete)
+
+  expect(canChangeMode(changeLoaves(percentDraft(), 0))).toBe(false)
+})
+
+test('只是還沒填名稱或失重率時，仍可以切換輸入方式', () => {
+  const draft = startDraft(sampleRecipe())
+  draft.recipe.name = ''
+  draft.recipe.lossRate = NaN
+  draft.grams.addIns.push({ name: '', grams: 50 })
+
+  expect(canChangeMode(draft)).toBe(true)
+  expect(changeMode(draft, 'percent').recipe.addIns).toEqual([{ name: '', ratio: expect.closeTo(0.1) }])
+})
+
+test('只切換輸入方式不算改過配方，真的改了才算', () => {
+  const recipe = sampleRecipe()
+  const contentOf = (draft) => recipeContent(recipeFromDraft(draft))
+  const original = contentOf(startDraft(recipe))
+
+  let draft = startDraft(recipe)
+  for (const mode of ['percent', 'grams', 'percent']) {
+    draft = changeMode(draft, mode)
+    expect(contentOf(draft)).toBe(original)
+  }
+
+  draft.recipe.salt = 0.021
+  expect(contentOf(draft)).not.toBe(original)
+  draft.recipe.salt = NaN
+  expect(contentOf(draft)).not.toBe(original)
+})
+
+test('拿草稿換算出配方之後繼續編輯，不會改到那份配方', () => {
+  const draft = percentDraft()
+  const recipe = recipeFromDraft(draft)
+  draft.recipe.flours[0].share = 0.5
+  draft.recipe.levain.ratio = 0.5
+  draft.recipe.addIns.push({ name: '核桃', ratio: 0.1 })
+
+  expect(recipe.flours).toEqual([{ name: '高筋麵粉', share: expect.closeTo(1) }])
+  expect(recipe.levain.ratio).toBeCloseTo(0.2)
+  expect(recipe.addIns).toEqual([])
 })
