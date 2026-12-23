@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  formatClock, formatCountdown, formatDay, formatDuration, formatGrams, formatHours, formatOverdue, formatPercent,
-  formatSaltGrams, parseHours, parseMinutes, parseNumber, parsePercent,
+  formatClock, formatCountdown, formatDateTime, formatDay, formatDuration, formatGrams, formatHours, formatOverdue,
+  formatPercent, formatSaltGrams, parseDateTime, parseHours, parseMinutes, parseNumber, parsePercent,
 } from './index.js'
 
 test('克數取整數', () => {
@@ -92,6 +92,13 @@ test('時刻顯示到分，24 小時制，不足 1 分不計', () => {
   expect(formatClock(localTime(1, 5, 9, 0))).toBe('09:00')
   expect(formatClock(localTime(1, 5, 17, 55) + 59_000)).toBe('17:55')
   expect(formatClock(localTime(1, 5, 0, 5))).toBe('00:05')
+})
+
+test('日期時間輸入框的文字和時刻互換，以裝置時區為準；空白是 NaN', () => {
+  expect(formatDateTime(localTime(1, 6, 9, 0))).toBe('2026-01-06T09:00')
+  expect(formatDateTime(localTime(12, 31, 23, 5) + 59_000)).toBe('2026-12-31T23:05')
+  expect(parseDateTime('2026-01-06T09:00')).toBe(localTime(1, 6, 9, 0))
+  expect(parseDateTime('')).toBeNaN()
 })
 
 test('時刻標示今天或明天，以日期而不是 24 小時區分，過了午夜就跟著變', () => {
