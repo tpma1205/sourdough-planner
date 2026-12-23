@@ -7,6 +7,7 @@
 // 時刻和時間長度都是毫秒。目前在哪個階段由 completions 的個數決定。
 import { countdownOf } from './countdown.js'
 import { NO_ADJUSTMENT, estimateBatch } from './estimate.js'
+import { formatDuration } from './format.js'
 import { listIngredients } from './ingredients.js'
 import { stagesOf, withStageSettings } from './stages.js'
 import { startTimes } from './startTimes.js'
@@ -49,6 +50,17 @@ export function undoStage(document) {
   if (!batch.completions.length) return document
   const { adjustment } = batch.completions.at(-1)
   return { ...document, batch: { ...batch, completions: batch.completions.slice(0, -1), adjustment } }
+}
+
+const ASK_AFTER = 5 * 60_000
+
+// 復原會弄丟上一次完成的時刻，之後再按完成就從新的時刻算起。剛按錯時沒有差別；
+// 目前階段已經過 5 分鐘以上才需要先問，這時回傳要說明的內容，不必問時是 null
+export function undoWarning(batch, now) {
+  const stage = currentStage(batch, now)
+  const elapsed = now - batch.completions.at(-1)?.at
+  if (!stage || !(elapsed >= ASK_AFTER)) return null
+  return `${stage.name}已經過 ${formatDuration(elapsed)}。復原後再按一次完成，會從按下的那一刻算起。`
 }
 
 // 取消排定、中途放棄和收尾後結束都一樣：清掉批次，不留歷史

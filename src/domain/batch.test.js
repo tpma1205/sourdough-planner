@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   adjustStage, batchStatus, completeStage, currentStage, endBatch, initialDocument, removeRecipe, sampleRecipe,
-  saveRecipe, startBatch, undoStage,
+  saveRecipe, startBatch, undoStage, undoWarning,
 } from './index.js'
 
 const MINUTE = 60_000
@@ -247,6 +247,27 @@ test('復原：退回上一個階段，還原它原本的起算點和調整量',
 
   // 重新完成後，下一個階段從新的時刻起算，沒有留下先前的調整量
   expect(currentStage(completeStage(undone, at('14:05')).batch, at('14:05')).remaining).toBe(30 * MINUTE)
+})
+
+test('復原前：目前階段過了 5 分鐘才先問，說明過了多久，再按完成會重新算起', () => {
+  const chilled = completedAt([
+    at('13:25'), at('13:55'), at('14:25'), at('14:55'), at('15:25'), at('15:55'), at('17:55'), at('18:20'),
+  ])
+
+  expect(undoWarning(chilled.batch, at('18:20'))).toBeNull()
+  expect(undoWarning(chilled.batch, at('18:25') - 1)).toBeNull()
+  expect(undoWarning(chilled.batch, at('18:25'))).toMatch('冷藏發酵已經過 5 分')
+  expect(undoWarning(chilled.batch, at('06:00', 1)))
+    .toBe('冷藏發酵已經過 11 小時 40 分。復原後再按一次完成，會從按下的那一刻算起。')
+})
+
+test('復原前：基礎發酵收尾從上一個完成算起，不是從加魯邦種；沒有目前階段或沒有可以復原的，不必問', () => {
+  const folded = completedAt([at('13:25'), at('13:55'), at('14:25'), at('14:55'), at('15:25'), at('15:55')])
+  expect(undoWarning(folded.batch, at('15:59'))).toBeNull()
+  expect(undoWarning(folded.batch, at('17:00'))).toMatch('基礎發酵收尾已經過 1 小時 5 分')
+
+  expect(undoWarning(started().batch, at('13:20'))).toBeNull()
+  expect(undoWarning(completedAt(Array(12).fill(at('10:00', 1))).batch, at('15:00', 1))).toBeNull()
 })
 
 test('連續復原：從待收尾一路退到第一個階段，仍是進行中的批次，之後不再變', () => {

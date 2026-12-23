@@ -15,6 +15,16 @@ export const onSeenStage = (seen, change) => (document) => (
   isSameStage(seen, document.batch) ? change(document) : document
 )
 
+// 按下復原時看到的批次：要退回的是它的最後一個完成。pending 是自己按了還沒存好的修改。
+// 剛按的完成還在存、畫面還沒換階段時，要退回的是剛按的那個，不是畫面上更早的那一個
+export function undoTarget(document, pending) {
+  const { batch } = document
+  const completed = pending
+    .map((change) => change(document).batch)
+    .find((after) => after?.completions.length > batch.completions.length)
+  return completed ?? batch
+}
+
 // 已經確認過的放棄批次：在別處剛換了階段也算，但只算在看到的那個批次，不會放棄後來開始的另一個
 export const onSeenBatch = (seen, change) => (document) => (
   seen.startedAt === document.batch?.startedAt ? change(document) : document

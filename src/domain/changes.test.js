@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   adjustStage, applyChanges, commitDocument, completeStage, currentStage, endBatch, initialDocument, onSeenBatch,
-  onSeenStage, startBatch, undoStage,
+  onSeenStage, startBatch, undoStage, undoTarget,
 } from './index.js'
 
 const MINUTE = 60_000
@@ -48,6 +48,36 @@ test('加 5 分鐘還在存的時候按完成：先加再完成，兩個都算',
   const saved = saveThenApply(seen, [add, complete])
   expect(currentStage(saved.batch, START + 60 * MINUTE)).toMatchObject({ name: '加鹽前靜置', startedAt: START + 60 * MINUTE })
   expect(currentStage(undoStage(saved).batch, START + 60 * MINUTE).remaining).toBe(5 * MINUTE)
+})
+
+// 在畫面還顯示 seen 時按下復原，pending 是自己按了還沒存好的
+const undoAfter = (seen, pending) => onSeenStage(undoTarget(seen, pending), undoStage)
+
+test('完成還在存的時候按復原：退回的就是剛按的完成', () => {
+  const seen = completeStage(running(), START + 60 * MINUTE)
+  const complete = press(seen, (document) => completeStage(document, START + 90 * MINUTE))
+
+  const undone = saveThenApply(seen, [complete, undoAfter(seen, [complete])])
+
+  expect(undone.batch).toEqual(seen.batch)
+})
+
+test('連按兩下復原只退一個階段，先按了完成也一樣', () => {
+  const seen = completeStage(completeStage(running(), START + 60 * MINUTE), START + 90 * MINUTE)
+  const undo = undoAfter(seen, [])
+  expect(saveThenApply(seen, [undo, undoAfter(seen, [undo])]).batch.completions).toHaveLength(1)
+
+  const complete = press(seen, (document) => completeStage(document, START + 120 * MINUTE))
+  const undoComplete = undoAfter(seen, [complete])
+  const all = [complete, undoComplete, undoAfter(seen, [complete, undoComplete])]
+  expect(saveThenApply(seen, all).batch).toEqual(seen.batch)
+})
+
+test('按下復原後才知道另一台裝置已經換了階段：不會退回別的完成', () => {
+  const seen = completeStage(running(), START + 60 * MINUTE)
+  const latest = completeStage(seen, START + 90 * MINUTE)
+
+  expect(undoAfter(seen, [])(latest)).toBe(latest)
 })
 
 test('批次已經結束，還沒輪到的修改就不套用', () => {

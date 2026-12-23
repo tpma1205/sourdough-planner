@@ -5,12 +5,13 @@ const question = shallowRef(null) // 正在問的，沒有時是 null
 
 // 在元件的 setup 裡呼叫，拿到 ask({ title, text, cancel, action })：
 // cancel 和 action 是兩顆按鈕的字，按下 action 才得到 true。
-// 元件收掉時還沒回答的也一起收掉，當作沒有確認。
+// ask.cancel() 收掉還沒回答的，當作沒有確認。元件收掉時也一樣。
 export function useConfirm() {
   let latest = null
-  onScopeDispose(() => latest?.answer(false))
+  const cancel = () => latest?.answer(false)
+  onScopeDispose(cancel)
 
-  return (texts) => {
+  const ask = (texts) => {
     question.value?.answer(false)
     return new Promise((resolve) => {
       const asked = {
@@ -24,6 +25,7 @@ export function useConfirm() {
       question.value = asked
     })
   }
+  return Object.assign(ask, { cancel })
 }
 
 export const useQuestion = () => shallowReadonly(question)
