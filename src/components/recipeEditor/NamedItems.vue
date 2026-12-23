@@ -20,11 +20,19 @@ const props = defineProps({
 const items = defineModel({ type: Array, required: true })
 
 const list = ref(null)
+const addButton = ref(null)
 
 async function add() {
   items.value.push({ name: '', [props.amount]: 0 })
   await nextTick()
   list.value.querySelector('li:last-child input').focus()
+}
+
+// 移除最後一列時按鈕跟著不見，游標改到「加一種」，用鍵盤才接得下去
+async function remove(index) {
+  items.value.splice(index, 1)
+  await nextTick()
+  if (document.activeElement === document.body) addButton.value.focus()
 }
 
 const problemsAt = (index) => (
@@ -48,7 +56,7 @@ const problemsAt = (index) => (
             >
           </template>
           <template #action>
-            <button type="button" class="remove" :aria-label="`移除${item.name || what}`" @click="items.splice(index, 1)">
+            <button type="button" class="remove" :aria-label="`移除${item.name || what}`" @click="remove(index)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </template>
@@ -56,12 +64,13 @@ const problemsAt = (index) => (
       </li>
     </ul>
     <p v-if="problemsOf(field).length" class="problem">{{ problemsOf(field)[0] }}</p>
-    <button type="button" class="add" @click="add">＋ 加一種{{ what }}</button>
+    <button ref="addButton" type="button" class="add" @click="add">＋ 加一種{{ what }}</button>
   </div>
 </template>
 
 <style scoped>
 .name { width: 100%; }
+@media (max-width: 374px) { .name { padding: 0 var(--space-2); } } /* 放得下四個字 */
 .remove {
   display: grid;
   place-items: center;

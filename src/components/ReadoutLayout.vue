@@ -15,18 +15,19 @@ defineProps({ pinned: { type: Boolean, default: false }, tone: { type: String, d
 
 <style scoped>
 .panel {
-  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-4);
+  padding: calc(var(--space-4) + var(--safe-top)) var(--space-4) var(--space-4);
   background: var(--panel);
   color: var(--on-panel);
+  --focus: var(--on-panel);
 }
 .check { --panel: var(--panel-check); }
 .due { --panel: var(--panel-due); }
 .overdue { --panel: var(--panel-overdue); }
 .pinned {
   position: sticky;
-  top: var(--notice-height, 0px); /* 離線標示的下緣 */
+  top: var(--notice-height); /* 頂端說明的下緣，見 App.vue */
   z-index: 1;
-  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3);
+  padding: calc(var(--space-3) + var(--safe-top)) var(--space-4) var(--space-3);
 }
 .content {
   display: grid;
@@ -40,8 +41,8 @@ defineProps({ pinned: { type: Boolean, default: false }, tone: { type: String, d
   .layout { display: grid; grid-template-columns: 2fr 3fr; }
   .panel {
     position: sticky;
-    top: calc(var(--nav-height) + var(--notice-height, 0px));
-    height: calc(100dvh - var(--nav-height) - var(--notice-height, 0px));
+    top: calc(var(--nav-height) + var(--notice-height));
+    height: calc(100dvh - var(--nav-height) - var(--notice-height));
     padding: var(--space-5);
   }
   .content { width: 100%; align-content: start; padding: var(--space-5); }

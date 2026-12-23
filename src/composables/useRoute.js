@@ -4,14 +4,22 @@
 //   #/recipes/new  新增配方
 //   #/recipes/:id  單一配方
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { useConfirm } from './useConfirm.js'
 import { useUnsaved } from './useUnsaved.js'
 
 const hash = ref(location.hash)
-let mayLeave = () => true
+let leaving = null // 離開前要先確認的畫面：{ hasUnsaved, confirmed }
 
-addEventListener('hashchange', (event) => {
-  if (mayLeave()) hash.value = location.hash
-  else history.pushState(null, '', event.oldURL) // 留在原畫面，把網址改回來
+addEventListener('hashchange', async ({ oldURL, newURL }) => {
+  if (!leaving?.hasUnsaved()) {
+    hash.value = location.hash
+    return
+  }
+  history.pushState(null, '', oldURL) // 先留在原畫面，把網址改回來
+  if (!await leaving.confirmed()) return
+  leaving = null
+  history.replaceState(null, '', newURL)
+  dispatchEvent(new HashChangeEvent('hashchange')) // replaceState 不會自己發出
 })
 
 const route = computed(() => {
@@ -27,10 +35,20 @@ export function confirmLeave(hasUnsaved) {
   useUnsaved(hasUnsaved)
   const onBeforeUnload = (event) => { if (hasUnsaved()) event.preventDefault() }
   addEventListener('beforeunload', onBeforeUnload)
-  mayLeave = () => !hasUnsaved() || confirm('變更還沒有儲存，要放棄嗎？')
+  const ask = useConfirm()
+  const own = {
+    hasUnsaved,
+    confirmed: () => ask({
+      title: '要放棄還沒儲存的變更嗎？',
+      text: '離開後，這次的輸入會清掉，無法復原。',
+      cancel: '繼續編輯',
+      action: '放棄變更',
+    }),
+  }
+  leaving = own
 
   onBeforeUnmount(() => {
     removeEventListener('beforeunload', onBeforeUnload)
-    mayLeave = () => true
+    if (leaving === own) leaving = null
   })
 }

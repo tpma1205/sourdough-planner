@@ -15,13 +15,8 @@ const moment = computed(() => `${formatDay(props.readAt, now.value)} ${formatClo
 </template>
 
 <style scoped>
-/* 高度要和 --notice-height 一致，釘在頂端的主面板才不會被蓋住 */
 p {
-  display: grid;
-  align-items: center;
-  box-sizing: content-box;
-  min-height: var(--notice-height);
-  padding: env(safe-area-inset-top) var(--space-4) 0;
+  padding: var(--space-2) var(--space-4);
   background: var(--ink);
   color: var(--page);
   font-size: var(--text-note);
