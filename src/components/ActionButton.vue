@@ -28,4 +28,5 @@ button {
 .quiet { border-color: var(--line); }
 .danger { border-color: currentColor; color: var(--danger); }
 button:active { opacity: 0.8; }
+button:disabled { background: var(--line); color: var(--ink-soft); cursor: default; opacity: 1; }
 </style>

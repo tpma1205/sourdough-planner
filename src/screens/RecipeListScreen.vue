@@ -30,7 +30,7 @@ function remove({ id, name }) {
   <div class="list">
     <header>
       <h1>配方</h1>
-      <a class="button" href="#/recipes/new">新增配方</a>
+      <a class="add" href="#/recipes/new">＋ 新增配方</a>
     </header>
     <ul v-if="rows.length">
       <li v-for="row in rows" :key="row.id">
@@ -55,6 +55,15 @@ function remove({ id, name }) {
   padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-5);
 }
 header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
+.add {
+  display: grid;
+  align-items: center;
+  min-height: var(--tap);
+  padding-left: var(--space-3);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
 li, .empty { border-top: 1px solid var(--line); }
 .empty { padding-top: var(--space-3); }
 .recipe {

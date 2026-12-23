@@ -7,6 +7,7 @@ import {
 } from '../../domain/index.js'
 import { useDocument } from '../../sync/useDocument.js'
 import { confirmLeave } from '../../composables/useRoute.js'
+import ActionButton from '../ActionButton.vue'
 import ReadoutLayout from '../ReadoutLayout.vue'
 import BasicsSection from './BasicsSection.vue'
 import IngredientsSection from './IngredientsSection.vue'
@@ -76,7 +77,7 @@ async function save() {
 
       <div class="save">
         <p role="status" :class="{ problem: problems.length }">{{ status }}</p>
-        <button class="button" :disabled="!canSave">儲存</button>
+        <ActionButton type="submit" :disabled="!canSave">儲存</ActionButton>
       </div>
     </form>
   </ReadoutLayout>
@@ -105,7 +106,7 @@ h1 { display: none; }
   background: var(--surface);
   border-top: 1px solid var(--line);
 }
-.save .button { flex: none; }
+.save button { flex: none; width: auto; min-height: var(--tap); padding: 0 var(--space-4); font-size: inherit; }
 
 /* 用鍵盤移動時，欄位不會被釘住的主面板和儲存列蓋住 */
 form :deep(input) { scroll-margin-block: 160px; }
