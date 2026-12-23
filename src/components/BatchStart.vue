@@ -135,4 +135,10 @@ const readout = computed(() => {
 
 h2 { margin-bottom: var(--space-2); }
 .hint { margin-top: var(--space-2); }
+
+/* 筆電的視窗常常不夠高：名稱和欄位排在同一行，最早和最晚開工時間不必捲動就看得到 */
+@media (min-width: 1200px) and (max-height: 720px) {
+  .field { display: grid; grid-template-columns: 7em 1fr; align-items: center; }
+  .field :is(select, input) { margin-top: 0; font-size: var(--text-body); }
+}
 </style>
