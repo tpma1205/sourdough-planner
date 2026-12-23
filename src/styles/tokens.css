@@ -16,6 +16,11 @@
   --on-panel-soft: light-dark(#c3d8cf, #b3c9c0);
   --accent: light-dark(#1f5e4e, #8fc9b3);
 
+  /* 主面板在倒數時間到之後的底色，字一樣用 --on-panel */
+  --panel-check: light-dark(#1d5673, #1a475f);
+  --panel-due: light-dark(#7d4a00, #6b4300);
+  --panel-overdue: light-dark(#a62b1f, #80271e);
+
   /* 需要留意、不能繼續；當文字或底色都可以，底色上的字用 --surface */
   --warn: light-dark(#8a5200, #f0b45a);
   --danger: light-dark(#a62b1f, #ff9c8c);
