@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  adjustStage, batchStatus, completeStage, currentStage, endBatch, initialDocument, sampleRecipe, startBatch, undoStage,
+  adjustStage, batchStatus, completeStage, currentStage, endBatch, initialDocument, removeRecipe, sampleRecipe,
+  saveRecipe, startBatch, undoStage,
 } from './index.js'
 
 const MINUTE = 60_000
@@ -162,11 +163,27 @@ test('批次用開始當下的配方副本，之後修改或刪除配方都不�
   const before = completedAt([at('13:25')])
   const edited = { ...sampleRecipe(), doughPerLoaf: 1000, stages: { saltRest: { minutes: 5 } } }
 
-  for (const recipes of [[edited], []]) {
-    const { batch } = { ...before, recipes }
-    expect(batch.recipe).toEqual(sampleRecipe())
+  for (const { batch } of [saveRecipe(before, edited), removeRecipe(before, 'sample')]) {
+    expect(batch.recipe).toMatchObject(sampleRecipe())
     expect(currentStage(batch, at('13:25')).remaining).toBe(30 * MINUTE)
   }
+})
+
+test('批次的配方副本存完整的流程設定，之後的版本改了預設流程也不影響它', () => {
+  const document = started(at('12:25'), documentWith({ autolyse: { minutes: 45 } }))
+
+  expect(document.batch.recipe.stages).toEqual({
+    autolyse: { minutes: 45 },
+    saltRest: { minutes: 30 },
+    foldRest: { minutes: 30, count: 4 },
+    bulk: { minMinutes: 240, maxMinutes: 300, minTemperature: 24, maxTemperature: 28 },
+    benchRest: { minMinutes: 20, maxMinutes: 30 },
+    coldProof: { minMinutes: 720, maxMinutes: 960, temperature: 4 },
+    coveredBake: { minutes: 20, temperature: 250 },
+    openBake: { minutes: 20, temperature: 230 },
+    cooling: { minMinutes: 60 },
+  })
+  expect(document.recipes[0].stages).toEqual({ autolyse: { minutes: 45 } }) // 配方仍只存改過的部分
 })
 
 test('存檔後重新打開，倒數仍然正確', () => {

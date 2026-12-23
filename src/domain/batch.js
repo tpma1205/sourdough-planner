@@ -1,5 +1,5 @@
 // 批次：只保存使用者做過的事，倒數與預估都由它加上「現在」算出，不保存算出來的結果。
-//   recipe       開始當下的配方副本；待開工時跟著配方更新，見 saveRecipe()
+//   recipe       開始當下的配方副本，流程設定是完整的，之後改了預設值也不影響；待開工時跟著配方更新，見 saveRecipe()
 //   targetAt     目標出爐時間；舊批次可能是 null，讀取一律用 estimateBatch() 的 targetAt
 //   startedAt    開工時刻，待開工時是 null
 //   completions  每個完成的時刻 at，和那個階段當時的調整量 adjustment，依序排列
@@ -8,13 +8,15 @@
 import { countdownOf } from './countdown.js'
 import { NO_ADJUSTMENT, estimateBatch } from './estimate.js'
 import { listIngredients } from './ingredients.js'
-import { stagesOf } from './stages.js'
+import { stagesOf, withStageSettings } from './stages.js'
 import { startTimes } from './startTimes.js'
+
+const copyForBatch = ({ recipes }, recipeId) => withStageSettings(recipes.find(({ id }) => id === recipeId))
 
 // 同時最多一個批次，已經有批次時資料文件不變
 export function startBatch(document, recipeId, now) {
   if (document.batch) return document
-  const recipe = document.recipes.find(({ id }) => id === recipeId)
+  const recipe = copyForBatch(document, recipeId)
   const batch = { recipe, targetAt: null, startedAt: now, completions: [], adjustment: NO_ADJUSTMENT }
   return { ...document, batch: { ...batch, targetAt: estimateBatch(batch, now).targetAt } }
 }
@@ -22,7 +24,7 @@ export function startBatch(document, recipeId, now) {
 // 指定目標出爐時間，排定後待開工。已過最晚開工時間就不能排定，資料文件不變
 export function scheduleBatch(document, recipeId, targetAt, now) {
   if (document.batch) return document
-  const recipe = document.recipes.find(({ id }) => id === recipeId)
+  const recipe = copyForBatch(document, recipeId)
   if (startTimes({ recipe, targetAt }, now).status === 'tooLate') return document
   return { ...document, batch: { recipe, targetAt, startedAt: null, completions: [], adjustment: NO_ADJUSTMENT } }
 }

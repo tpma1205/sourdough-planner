@@ -1,5 +1,6 @@
 // 配方清單：新增、儲存、複製、刪除。都是「資料文件 → 新的資料文件」，直接交給 update 使用。
 import { sampleRecipe } from './recipe.js'
+import { withStageSettings } from './stages.js'
 
 const hasRecipe = ({ recipes }, id) => recipes.some((recipe) => recipe.id === id)
 
@@ -15,7 +16,7 @@ export function saveRecipe(document, recipe) {
     : [...document.recipes, recipe]
   const { batch } = document
   const follows = batch?.startedAt === null && batch.recipe.id === recipe.id
-  return { ...document, recipes, batch: follows ? { ...batch, recipe } : batch }
+  return { ...document, recipes, batch: follows ? { ...batch, recipe: withStageSettings(recipe) } : batch }
 }
 
 // 複製和刪除時，配方可能已經在別處刪掉，這時資料文件不變

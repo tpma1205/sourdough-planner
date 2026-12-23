@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   adjustStage, batchStatus, completeStage, currentStage, endBatch, estimateBatch, initialDocument, removeRecipe,
-  sampleRecipe, saveRecipe, scheduleBatch, startBatch, startScheduledBatch, startTimes, undoStage,
+  sampleRecipe, saveRecipe, scheduleBatch, stageSettings, startBatch, startScheduledBatch, startTimes, undoStage,
 } from './index.js'
 
 // '12:25' → 出爐前一天的時刻；第二個參數是過了幾天
@@ -144,6 +144,14 @@ test('待開工時修改配方：開工用按下開始當下的配方，建議�
   const running = startScheduledBatch(edited, at('11:55'))
   expect(currentStage(running.batch, at('11:55')).minAt).toBe(at('13:25'))
   expect(saveRecipe(running, sampleRecipe()).batch).toEqual(running.batch)
+})
+
+test('排定時和待開工時修改配方，配方副本都存完整的流程設定', () => {
+  const edited = saveRecipe(scheduled(), { ...sampleRecipe(), stages: { autolyse: { minutes: 90 } } })
+
+  expect(scheduled().batch.recipe.stages).toEqual(stageSettings(sampleRecipe()))
+  expect(edited.batch.recipe.stages).toEqual({ ...stageSettings(sampleRecipe()), autolyse: { minutes: 90 } })
+  expect(edited.recipes[0].stages).toEqual({ autolyse: { minutes: 90 } })
 })
 
 test('待開工時修改別的配方或刪除配方，都不影響已排定的批次', () => {

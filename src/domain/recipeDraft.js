@@ -11,7 +11,7 @@
 // 所以編輯期間只保留輸入的那一份，要顯示、儲存或切換時才換算。
 import { formatPercent } from './format.js'
 import { calculateRecipe, withIngredients } from './recipe.js'
-import { stageChanges, stageProblems, stageSettings } from './stages.js'
+import { stageChanges, stageProblems, withStageSettings } from './stages.js'
 
 const isPositive = (value) => value > 0 && value < Infinity
 const isLoafCount = (loaves) => Number.isInteger(loaves) && loaves > 0
@@ -50,7 +50,7 @@ function scaled({ flours, water, levain, salt, addIns }, factor) {
 
 const draftOf = (recipe, mode) => ({
   mode,
-  recipe: { ...recipe, stages: stageSettings(recipe) },
+  recipe: withStageSettings(recipe),
   grams: calculateRecipe(recipe).ingredients,
   gramsLoaves: recipe.loaves,
 })

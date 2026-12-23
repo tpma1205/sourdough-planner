@@ -52,6 +52,9 @@ export function stageSettings({ stages = {} }) {
   )
 }
 
+// 帶著完整流程設定的配方，不再依賴預設值。批次的配方副本和編輯中的草稿用它
+export const withStageSettings = (recipe) => ({ ...recipe, stages: stageSettings(recipe) })
+
 // 反過來，從完整的流程設定挑出改過的部分，也就是要存進 recipe.stages 的內容
 export function stageChanges(settings) {
   return Object.fromEntries(Object.entries(DEFAULT_STAGES).flatMap(([key, defaults]) => {
