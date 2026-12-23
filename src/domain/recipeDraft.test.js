@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  calculateRecipe, changeLoaves, changeMode, draftProblems, recipeFromDraft, sampleRecipe, startDraft,
+  calculateRecipe, changeDoughPerLoaf, changeLoaves, changeMode, draftProblems, recipeFromDraft, sampleRecipe, startDraft,
 } from './index.js'
 
 test('打開配方就存回去，克數和含水率都不變', () => {
@@ -92,6 +92,51 @@ test('以百分比編輯時改顆數：比例和每顆麵團重不變', () => {
   expect(hydration).toBeCloseTo(0.75)
   expect(changeMode(draft, 'grams').grams.water).toBeCloseTo(650)
   expect(changeLoaves(changeMode(draft, 'grams'), 1).grams.water).toBeCloseTo(325)
+})
+
+test.each(['grams', 'percent'])('改每顆麵團重時，比例和顆數不變（以 %s 輸入）', (mode) => {
+  const draft = changeDoughPerLoaf(changeMode(changeLoaves(startDraft(sampleRecipe()), 2), mode), 442.5)
+  const recipe = recipeFromDraft(draft)
+  const { doughWeight, hydration, ingredients } = calculateRecipe(recipe)
+
+  expect(recipe.loaves).toBe(2)
+  expect(recipe.doughPerLoaf).toBeCloseTo(442.5)
+  expect(doughWeight).toBeCloseTo(885)
+  expect(hydration).toBeCloseTo(0.75)
+  expect(ingredients.flours[0].grams).toBeCloseTo(450)
+  expect(ingredients.water).toBeCloseTo(325)
+  expect(ingredients.levain).toBeCloseTo(100)
+  expect(ingredients.salt).toBeCloseTo(10)
+})
+
+test.each(['grams', 'percent'])('重新輸入每顆麵團重的途中清空或打出 0，不能儲存，材料最後仍依比例縮放（以 %s 輸入）', (mode) => {
+  let draft = changeMode(startDraft(sampleRecipe()), mode)
+  for (const doughPerLoaf of [NaN, 0, -5]) {
+    draft = changeDoughPerLoaf(draft, doughPerLoaf)
+    expect(recipeFromDraft(draft).doughPerLoaf).toBe(doughPerLoaf)
+    expect(draftProblems(draft).map(({ field }) => field)).toEqual(['doughPerLoaf'])
+  }
+
+  draft = changeDoughPerLoaf(draft, 442.5)
+  expect(draftProblems(draft)).toEqual([])
+  expect(calculateRecipe(recipeFromDraft(draft)).ingredients.water).toBeCloseTo(162.5)
+})
+
+test('有材料的重量空著時，改每顆麵團重不會弄丟其他材料的重量', () => {
+  const draft = startDraft(sampleRecipe())
+  draft.grams.salt = NaN
+  const { grams } = changeDoughPerLoaf(draft, 900)
+
+  expect(grams.flours[0].grams).toBeCloseTo(450)
+  expect(grams.water).toBeCloseTo(325)
+})
+
+test('顆數空著時，每顆麵團重不變，也可以先改', () => {
+  const draft = changeLoaves(startDraft(sampleRecipe()), NaN)
+  expect(recipeFromDraft(draft).doughPerLoaf).toBeCloseTo(885)
+
+  const halved = changeLoaves(changeDoughPerLoaf(draft, 442.5), 2)
+  expect(halved.grams.water).toBeCloseTo(325)
 })
 
 // 改過的範例配方有哪些欄位不能儲存

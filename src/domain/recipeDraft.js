@@ -11,6 +11,7 @@
 // 所以編輯期間只保留輸入的那一份，要顯示、儲存或切換時才換算。
 import { calculateRecipe, withIngredients } from './recipe.js'
 
+const isPositive = (value) => value > 0 && value < Infinity
 const isLoafCount = (loaves) => Number.isInteger(loaves) && loaves > 0
 
 function scaled({ flours, water, levain, salt, addIns }, factor) {
@@ -42,9 +43,27 @@ export function changeLoaves(draft, loaves) {
   return { ...draft, recipe, grams: scaled(draft.grams, loaves / draft.gramsLoaves), gramsLoaves: loaves }
 }
 
-export function recipeFromDraft({ mode, recipe, grams }) {
+// 比例和顆數不變，材料按每顆麵團重縮放。輸入不合理，或材料的重量還空著時，材料不動。
+export function changeDoughPerLoaf(draft, doughPerLoaf) {
+  const recipe = { ...draft.recipe, doughPerLoaf }
+  const factor = doughPerLoaf / fromGrams(draft).doughPerLoaf
+  if (!isPositive(factor)) return { ...draft, recipe }
+  return { ...draft, recipe, grams: scaled(draft.grams, factor) }
+}
+
+const fromGrams = ({ recipe, grams, gramsLoaves }) => withIngredients({ ...recipe, loaves: gramsLoaves }, grams)
+
+export function recipeFromDraft(draft) {
+  const { mode, recipe } = draft
   if (mode === 'percent') return recipe
-  return withIngredients(recipe, grams)
+
+  const converted = fromGrams(draft)
+  return {
+    ...converted,
+    loaves: recipe.loaves,
+    // 正在輸入的每顆麵團重不合理時照樣留著，讓畫面和 draftProblems 看到同一個數字
+    doughPerLoaf: isPositive(recipe.doughPerLoaf) ? converted.doughPerLoaf : recipe.doughPerLoaf,
+  }
 }
 
 // 不能儲存的原因。空陣列表示可以儲存；field 指出是哪個欄位，多種粉和配料是「flours.第幾項.欄位」。
@@ -64,6 +83,7 @@ export function draftProblems({ recipe, grams }) {
 
   checkName(recipe.name, 'name', '配方')
   check(isLoafCount(recipe.loaves), 'loaves', '顆數要是正整數')
+  check(isPositive(recipe.doughPerLoaf), 'doughPerLoaf', '每顆麵團重要大於 0 g')
 
   checkItems(grams.flours, 'flours', '粉')
   check(grams.flours.some(({ grams: value }) => value !== 0), 'flours', '至少要有一種粉大於 0 g')
