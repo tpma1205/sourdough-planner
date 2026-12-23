@@ -105,6 +105,10 @@ test('基礎發酵從加魯邦種的完成算起，到分割預整型為止都�
   expect(elapsedAt(at('17:55'), ...untilLastFold, at('17:55'))).toBeNull()
 })
 
+test('這台裝置的時鐘比按完成的那台慢：基礎發酵已經過的時間從 0 開始，不會是負的', () => {
+  expect(currentStage(completedAt([at('13:25')]).batch, at('13:25') - 20_000).bulkElapsed).toBe(0)
+})
+
 test('建議溫度：基礎發酵橫跨的階段都是 24–28°C，冷藏 4°C，加蓋烤 250°C，開蓋烤 230°C', () => {
   const temperatures = []
   let document = started()

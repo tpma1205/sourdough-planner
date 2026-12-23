@@ -73,6 +73,6 @@ export function currentStage(batch, now) {
     ...stage,
     ingredient: listIngredients(batch.recipe).find(({ key }) => key === needs) ?? null,
     ...countdownOf(stage, now),
-    bulkElapsed: inBulk ? now - batch.completions[0].at : null,
+    bulkElapsed: inBulk ? Math.max(0, now - batch.completions[0].at) : null, // 另一台裝置的時鐘可能比較快
   }
 }
