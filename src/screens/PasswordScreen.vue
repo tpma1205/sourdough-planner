@@ -97,14 +97,14 @@ main, form { display: grid; gap: var(--space-3); }
 main {
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+  padding: calc(var(--space-5) + var(--safe-top)) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
 }
 label { font-weight: 600; }
 .input { width: 100%; margin: var(--space-2) 0; }
 .visible { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); font-weight: 400; }
 .visible input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
-li { padding: var(--space-3) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+li { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 @media (min-width: 900px) {
   main { padding-top: 15vh; }
 }

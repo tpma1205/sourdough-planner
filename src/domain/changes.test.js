@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  adjustStage, applyChanges, commitDocument, completeStage, currentStage, endBatch, initialDocument, onSeenStage,
-  startBatch,
+  adjustStage, applyChanges, commitDocument, completeStage, currentStage, endBatch, initialDocument, onSeenBatch,
+  onSeenStage, startBatch,
 } from './index.js'
 
 const MINUTE = 60_000
@@ -56,4 +56,25 @@ test('批次已經結束，還沒輪到的修改就不套用', () => {
   const add = press(seen, (document) => adjustStage(document, 5, START))
 
   expect(saveThenApply(seen, [end, add]).batch).toBeNull()
+})
+
+test('另一台裝置剛按了完成，已經確認的放棄批次仍然算', () => {
+  const seen = running()
+  const latest = completeStage(seen, START + 60 * MINUTE)
+
+  expect(onSeenBatch(seen.batch, endBatch)(latest).batch).toBeNull()
+})
+
+test('確認放棄的是看到的那個批次：在別處已經換成另一個批次時，不會放棄新的', () => {
+  const seen = running()
+  const latest = startBatch(endBatch(seen), 'sample', START + 90 * MINUTE)
+
+  expect(onSeenBatch(seen.batch, endBatch)(latest)).toBe(latest)
+})
+
+test('確認放棄時批次已經在別處結束：沒有東西要改', () => {
+  const seen = running()
+  const latest = endBatch(seen)
+
+  expect(onSeenBatch(seen.batch, endBatch)(latest)).toBe(latest)
 })

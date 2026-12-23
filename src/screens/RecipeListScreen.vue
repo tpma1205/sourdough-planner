@@ -1,10 +1,12 @@
 <script setup>
 import { computed } from 'vue'
 import { calculateRecipe, copyRecipe, formatGrams, formatPercent, removeRecipe } from '../domain/index.js'
+import { useConfirm } from '../composables/useConfirm.js'
 import { useDocument } from '../sync/useDocument.js'
 import LogOut from '../components/LogOut.vue'
 
 const { doc, update } = useDocument()
+const ask = useConfirm()
 
 const rows = computed(() => doc.value.recipes.map((recipe) => {
   const { hydration, doughWeight } = calculateRecipe(recipe)
@@ -22,8 +24,11 @@ async function copy(id) {
   if (await update((current) => copyRecipe(current, id, copyId))) location.hash = `#/recipes/${copyId}`
 }
 
-function remove({ id, name }) {
-  if (confirm(`要刪除「${name}」嗎？刪除後無法復原。`)) update((current) => removeRecipe(current, id))
+async function remove({ id, name }) {
+  const confirmed = await ask({
+    title: `要刪除「${name}」嗎？`, text: '刪除後無法復原。', cancel: '保留配方', action: '刪除配方',
+  })
+  if (confirmed) update((current) => removeRecipe(current, id))
 }
 </script>
 
@@ -54,7 +59,7 @@ function remove({ id, name }) {
 .list {
   max-width: 720px;
   margin: 0 auto;
-  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-5);
+  padding: calc(var(--space-4) + var(--safe-top)) var(--space-4) var(--space-5);
 }
 header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
 .add {
@@ -77,7 +82,7 @@ li, .empty { border-top: 1px solid var(--line); }
   padding-top: var(--space-3);
   text-decoration: none;
 }
-.name { font-weight: 600; overflow-wrap: anywhere; }
+.name { font-weight: 600; }
 .note { display: block; font-weight: 400; }
 .hydration { flex: none; text-align: right; }
 

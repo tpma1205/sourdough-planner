@@ -9,6 +9,7 @@
 //
 // 輸入到一半時欄位可能是空的（NaN）或不合理，這時換算會弄丟其他材料的資料，
 // 所以編輯期間只保留輸入的那一份，要顯示、儲存或切換時才換算。
+import { formatPercent } from './format.js'
 import { calculateRecipe, withIngredients } from './recipe.js'
 import { stageChanges, stageProblems, stageSettings } from './stages.js'
 
@@ -17,8 +18,24 @@ const isLoafCount = (loaves) => Number.isInteger(loaves) && loaves > 0
 
 const ROUNDING = 1e-9 // 換算留下的浮點誤差，小於它就當作 0
 
-// 取到小數第四位，去掉浮點誤差（33.3% + 33.3% + 33.4% 要剛好是 100%）
-const percentOf = (ratio) => Number((ratio * 100).toFixed(4))
+// 粉配比合計，百分比。取到小數第四位，去掉浮點誤差（33.3% + 33.3% + 33.4% 要剛好是 100%）
+const totalOf = (shares) => Number((shares.reduce((total, share) => total + share, 0) * 100).toFixed(4))
+// 畫面上看到的粉配比，取位後的小數
+const shownShare = (share) => Number(formatPercent(share)) / 100
+
+// 看到的合計是 100%，存的卻因為取位後看不見的小數差一點時，把差額消掉，總重才對得起來。
+// 只縮小看不見的部分，所以打的數字照存，畫面上的數字也都不變；存的合計本來就是 100% 時原樣複製。
+function settledFlours(flours) {
+  const shares = flours.map(({ share }) => share)
+  if (totalOf(shares) === 100 || totalOf(shares.map(shownShare)) !== 100) return flours.map((flour) => ({ ...flour }))
+
+  const hidden = shares.map((share) => share - shownShare(share))
+  const sum = (values) => values.reduce((total, value) => total + value, 0)
+  const over = sum(hidden.filter((part) => part > 0))
+  const under = -sum(hidden.filter((part) => part < 0))
+  const kept = (part) => part && part * Math.min(over, under) / (part > 0 ? over : under)
+  return flours.map((flour, index) => ({ ...flour, share: shownShare(flour.share) + kept(hidden[index]) }))
+}
 
 function scaled({ flours, water, levain, salt, addIns }, factor) {
   const scaleItem = ({ name, grams }) => ({ name, grams: grams * factor })
@@ -70,7 +87,7 @@ export function recipeFromDraft(draft) {
     // 複製材料，之後繼續編輯草稿才不會改到已經拿出去的配方
     return {
       ...recipe,
-      flours: recipe.flours.map((flour) => ({ ...flour })),
+      flours: settledFlours(recipe.flours),
       levain: { ...recipe.levain },
       addIns: recipe.addIns.map((addIn) => ({ ...addIn })),
     }
@@ -122,9 +139,14 @@ export function draftProblems({ mode, recipe, grams }) {
 
   if (mode === 'percent') {
     checkItems(recipe.flours, 'flours', '粉', 'share', '粉配比')
-    const totalShare = percentOf(recipe.flours.reduce((total, { share }) => total + share, 0))
+    const shares = recipe.flours.map(({ share }) => share)
+    const shownTotal = totalOf(shares.map(shownShare))
+    // 由克數換算來的粉配比不只一位小數，所以存的或看到的合計是 100% 都算對。
     // 有粉配比空著時算不出合計，那一列已經說明原因
-    check(totalShare === 100 || Number.isNaN(totalShare), 'flours', `粉配比合計要是 100%，目前是 ${totalShare}%`)
+    check(
+      totalOf(shares) === 100 || shownTotal === 100 || Number.isNaN(shownTotal),
+      'flours', `粉配比合計要是 100%，目前是 ${shownTotal}%`,
+    )
     checkAmount(recipe.hydration, 'hydration', '總含水率')
     checkAmount(recipe.levain.ratio, 'levain', '魯邦種的百分比')
     checkLevainHydration()

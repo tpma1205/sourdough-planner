@@ -25,7 +25,7 @@ button {
   color: var(--surface);
   font-size: var(--text-title);
 }
-.quiet { border-color: var(--line); }
+.quiet { border-color: var(--field-line); }
 .danger { border-color: currentColor; color: var(--danger); }
 button:active { opacity: 0.8; }
 button:disabled { background: var(--line); color: var(--ink-soft); cursor: default; opacity: 1; }

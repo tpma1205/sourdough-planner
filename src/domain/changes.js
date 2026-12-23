@@ -14,3 +14,8 @@ export const isSameStage = (one, other) => (
 export const onSeenStage = (seen, change) => (document) => (
   isSameStage(seen, document.batch) ? change(document) : document
 )
+
+// 已經確認過的放棄批次：在別處剛換了階段也算，但只算在看到的那個批次，不會放棄後來開始的另一個
+export const onSeenBatch = (seen, change) => (document) => (
+  seen.startedAt === document.batch?.startedAt ? change(document) : document
+)

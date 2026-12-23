@@ -84,6 +84,22 @@ test('已過最晚開工時間：改過流程設定時，最快幾點照配方�
   })
 })
 
+test('來不及時建議的目標出爐時間：最快 18 小時 35 分後，取到 5 分鐘，至少留 5 分鐘可以排定', () => {
+  const soonest = (now) => startTimes({ recipe: sampleRecipe(), targetAt: at('09:00', 1) }, now).soonestTarget
+
+  expect(soonest(at('20:00'))).toBe(at('14:40', 1))
+  expect(soonest(at('20:00') + 1)).toBe(at('14:45', 1))
+  expect(soonest(at('20:04'))).toBe(at('14:45', 1))
+})
+
+test('照著建議的目標出爐時間填，看過之後五分鐘內都還排得定', () => {
+  const recipe = sampleRecipe()
+  for (let seen = at('20:00'); seen < at('20:10'); seen += 7_000) {
+    const { soonestTarget } = startTimes({ recipe, targetAt: at('09:00', 1) }, seen)
+    expect(startTimes({ recipe, targetAt: soonestTarget }, seen + 5 * 60_000).status).toBe('pastSuggested')
+  }
+})
+
 test('比最早開工時間還早就開工：冷藏最長也等不到目標，會提早出爐', () => {
   const recipe = sampleRecipe()
 

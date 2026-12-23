@@ -97,6 +97,8 @@ async function save(change) {
     return saved
   } catch {
     error.value = offline.value ? NOT_REACHED : '沒有存成功，請再試一次。'
+    // 也可能已經存好，只是回應弄丟了。立刻讀一次，存好了就會換成最新的，說明也跟著收掉
+    if (access.value === 'granted') load()
     return false
   }
 }

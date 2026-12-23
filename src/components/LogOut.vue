@@ -1,12 +1,20 @@
 <script setup>
 // 登出這台裝置。資料留在資料服務上，所以只需要簡單確認。
+import { useConfirm } from '../composables/useConfirm.js'
 import { useAccess } from '../sync/useAccess.js'
 import ActionButton from './ActionButton.vue'
 
 const { message, logOut } = useAccess()
+const ask = useConfirm()
 
-function confirmLogOut() {
-  if (confirm('要登出這台裝置嗎？配方和批次會保留，下次使用要再輸入同步密碼。')) logOut()
+async function confirmLogOut() {
+  const confirmed = await ask({
+    title: '要登出這台裝置嗎？',
+    text: '配方和批次會保留，下次使用要再輸入同步密碼。',
+    cancel: '先不登出',
+    action: '登出',
+  })
+  if (confirmed) logOut()
 }
 </script>
 

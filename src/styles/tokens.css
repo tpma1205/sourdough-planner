@@ -15,6 +15,7 @@
   --on-panel: light-dark(#f5f9f6, #eaf2ed);
   --on-panel-soft: light-dark(#c3d8cf, #b3c9c0);
   --accent: light-dark(#1f5e4e, #8fc9b3);
+  --focus: var(--accent); /* 鍵盤游標所在位置的外框，主面板裡另外換色 */
 
   /* 主面板在倒數時間到之後的底色，字一樣用 --on-panel */
   --panel-check: light-dark(#1d5673, #1a475f);
@@ -43,4 +44,5 @@
   --tap: 56px; /* 可以按的東西至少這麼高 */
   --radius: 10px;
   --nav-height: 64px;
+  --safe-top: env(safe-area-inset-top); /* 頂端要避開的高度，每個畫面最上面的東西自己加 */
 }

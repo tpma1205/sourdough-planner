@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  calculateRecipe, canChangeMode, changeDoughPerLoaf, changeLoaves, changeMode, draftProblems, recipeContent,
-  recipeFromDraft, sampleRecipe, stageSettings, startDraft,
+  calculateRecipe, canChangeMode, changeDoughPerLoaf, changeLoaves, changeMode, draftProblems, formatPercent,
+  recipeContent, recipeFromDraft, sampleRecipe, stageSettings, startDraft,
 } from './index.js'
 
 test('打開配方就存回去，克數和含水率都不變', () => {
@@ -237,6 +237,52 @@ test('粉配比合計的浮點誤差不算錯：分成很多種粉，或由克�
   const draft = startDraft(sampleRecipe())
   draft.grams.flours = [70, 110, 270].map((grams, index) => ({ name: `粉 ${index}`, grams }))
   expect(draftProblems(changeMode(draft, 'percent'))).toEqual([])
+})
+
+// 三種一樣重的粉以克數輸入，切換後畫面上都是 33.3%，存的是 33.333…%
+function equalFlours() {
+  const draft = startDraft(sampleRecipe())
+  draft.grams.flours = ['高筋麵粉', '全麥粉', '裸麥粉'].map((name) => ({ name, grams: 150 }))
+  return changeMode(draft, 'percent')
+}
+
+test('粉配比以畫面上的數字合計：三種 33.3% 只把一種改成 33.4%，看到的合計是 100%，可以儲存', () => {
+  const draft = equalFlours()
+  draft.recipe.flours[0].share = 0.334
+
+  expect(draftProblems(draft)).toEqual([])
+})
+
+test('看到的合計是 100% 就儲存時，存的合計也剛好 100%，打的數字照存，畫面上的粉配比都不變', () => {
+  const draft = equalFlours()
+  draft.recipe.flours[0].share = 0.334
+  const recipe = recipeFromDraft(draft)
+  const { ingredients, doughWeight, mainFlour } = calculateRecipe(recipe)
+
+  expect(recipe.flours[0].share).toBeCloseTo(0.334, 12)
+  expect(recipe.flours.map(({ share }) => formatPercent(share))).toEqual(['33.4', '33.3', '33.3'])
+  expect(ingredients.flours.reduce((total, { grams }) => total + grams, 0)).toBeCloseTo(mainFlour, 9)
+  expect(calculateRecipe(recipeFromDraft(changeMode(draft, 'grams'))).doughWeight).toBeCloseTo(doughWeight, 9)
+})
+
+test('沒有打過的粉配比不會換成取位後的數字', () => {
+  expect(recipeFromDraft(equalFlours()).flours[0].share).toBeCloseTo(1 / 3, 12)
+
+  // 25.02、24.98、24.96 看到的都是 25%，另一種打 25%：多出來和不足的互相抵掉，不必全部變成 25%
+  const draft = percentDraft()
+  draft.recipe.flours = [0.2502, 0.2498, 0.2496, 0.25].map((share, index) => ({ name: `粉 ${index}`, share }))
+  const shares = recipeFromDraft(draft).flours.map(({ share }) => share)
+  expect(shares[0]).toBeCloseTo(0.2502, 12)
+  expect(shares.map(formatPercent)).toEqual(['25', '25', '25', '25'])
+  expect(shares.reduce((total, share) => total + share, 0)).toBeCloseTo(1, 12)
+  expect(shares[1]).toBeLessThan(0.25)
+})
+
+test('粉配比合計不對時，原因裡的合計也是畫面上看到的數字相加', () => {
+  const draft = equalFlours()
+  draft.recipe.flours[0].share = 0.5
+
+  expect(draftProblems(draft)).toEqual([{ field: 'flours', message: '粉配比合計要是 100%，目前是 116.6%' }])
 })
 
 test('百分比和名稱空著或是負的都不能儲存，並指出是哪一項', () => {

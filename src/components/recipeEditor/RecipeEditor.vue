@@ -21,7 +21,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['unsaved']) // 帶著 true 或 false：現在離開會不會弄丟輸入
 
-const { update } = useDocument()
+const { update, dismissError } = useDocument()
 
 const draft = ref(startDraft(props.recipe))
 const edited = computed(() => recipeFromDraft(draft.value))
@@ -89,7 +89,8 @@ async function save() {
       <p class="main-hydration">主麵團含水率 {{ formatPercent(result.mainHydration) }}%</p>
     </template>
 
-    <form novalidate @submit.prevent="save">
+    <!-- 再開始輸入就收掉沒有存成功的說明，讓出位置 -->
+    <form novalidate @submit.prevent="save" @input="dismissError">
       <BasicsSection v-model="draft" :problems-of="problemsOf" />
       <IngredientsSection
         v-model="draft" :recipe="edited" :ingredients="result.ingredients" :problems-of="problemsOf"
@@ -131,10 +132,10 @@ h1 { display: none; }
 .save button { flex: none; width: auto; min-height: var(--tap); padding: 0 var(--space-4); font-size: inherit; }
 
 /* 用鍵盤移動時，欄位不會被釘住的主面板和儲存列蓋住 */
-form :deep(input) { scroll-margin-block: 160px; }
+form :deep(:is(input, button)) { scroll-margin-block: calc(160px + var(--notice-height)) 160px; }
 
 @media (min-width: 900px) {
-  h1 { display: block; overflow-wrap: anywhere; }
+  h1 { display: block; }
   .hydration { display: block; margin-top: var(--space-4); }
   .hydration .label { display: block; }
   .hydration .figure { display: block; font-size: var(--text-readout); margin-left: -0.04em; }
