@@ -1,5 +1,7 @@
 // 倒數：目前階段正在等哪個時間點，等到了要說什麼，以及加減 5 分鐘。
 
+import { estimateBatch } from './estimate.js'
+
 const MINUTE = 60_000
 
 // 倒數的狀態
@@ -28,4 +30,18 @@ function timingOf({ minAt, maxAt }, now) {
   if (maxAt === null) return 'ready'
   if (now < maxAt) return 'check'
   return now - maxAt < MINUTE ? 'due' : 'overdue'
+}
+
+// 加減目前正在倒數的時間點，整段時間範圍一起平移。minutes 是正的往後、負的提前。
+// 時間已經到了再加，從現在起算；減最多減到現在，已經到了就不變
+export function adjustStage(document, minutes, now) {
+  const { batch } = document
+  const current = estimateBatch(batch, now).stages.find(({ status }) => status === 'current')
+  if (!current) return document
+
+  const target = countsTo(current, now)
+  const adjusted = minutes > 0
+    ? Math.max(target, now) + minutes * MINUTE
+    : Math.max(target + minutes * MINUTE, Math.min(target, now))
+  return { ...document, batch: { ...batch, adjustment: batch.adjustment + adjusted - target } }
 }
