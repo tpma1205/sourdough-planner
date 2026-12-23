@@ -139,7 +139,7 @@ const dayAndClock = (at) => `${formatDay(at, props.now)} ${formatClock(at)}`
   border-radius: var(--radius);
 }
 .modes label { position: relative; display: grid; cursor: pointer; }
-.modes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .modes span {
   display: grid;
   place-items: center;
