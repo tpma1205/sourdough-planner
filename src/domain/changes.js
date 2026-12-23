@@ -1,0 +1,15 @@
+// 修改：「舊的資料文件 → 新的資料文件」的純函式。前一次還在存的時候按下的修改要排隊，
+// 等存好後才套用在最新的資料文件上，所以輪到它時，批次可能已經不是按下時看到的樣子。
+
+// 依序套用排隊的修改。都不需要改時，資料文件不變
+export const applyChanges = (document, changes) => changes.reduce((latest, change) => change(latest), document)
+
+// 對批次的修改只算在按下時看到的那個階段：輪到時已經換了階段或批次，資料文件不變。
+// 所以快按三次加 5 分鐘每次都算，連按兩下完成仍然只前進一個階段。seen 是按下時的批次，沒有時是 null
+export const onSeenStage = (seen, change) => (document) => (
+  isSameStage(seen, document.batch) ? change(document) : document
+)
+
+const isSameStage = (one, other) => (
+  one?.startedAt === other?.startedAt && one?.completions.length === other?.completions.length
+)
