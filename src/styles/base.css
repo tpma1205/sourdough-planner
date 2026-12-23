@@ -19,8 +19,9 @@ button, input, select { font: inherit; color: inherit; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* 數字：等寬，倒數和編輯時不會跳動 */
+/* 數字：等寬，倒數和編輯時不會跳動，也不從中間換行 */
 .figure {
+  white-space: nowrap;
   font-family: var(--font-figure);
   font-size: var(--text-figure);
   font-weight: 600;
