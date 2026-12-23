@@ -28,6 +28,9 @@ load()
 <style scoped>
 main { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
 .error {
+  position: sticky; /* 捲到下面按儲存時也看得到 */
+  top: 0;
+  z-index: 2;
   padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3);
   background: var(--danger);
   color: var(--surface);
@@ -35,5 +38,6 @@ main { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 900px) {
   main { padding-bottom: 0; }
+  .error { top: var(--nav-height); }
 }
 </style>
