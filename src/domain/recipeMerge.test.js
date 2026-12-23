@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  calculateRecipe, changeLoaves, changeMode, changedParts, followLatest, recipeFromDraft, sampleRecipe, startDraft,
+  PART_NAMES, calculateRecipe, changeLoaves, changeMode, changedParts, followLatest, recipeFromDraft, sampleRecipe,
+  startDraft,
 } from './index.js'
 
 // 編輯途中，另一台裝置把範例配方改成 latest，然後在這裡按儲存
@@ -28,21 +29,28 @@ test.each(['grams', 'percent'])('什麼都還沒改：整份換成最新的配�
   expect(changedParts(heavier, recipeFromDraft(draft))).toEqual([])
 })
 
-test('這裡改了水、另一台改成 2 顆：每顆的材料照這裡的，做 2 顆', () => {
-  const saved = saveAfter({ ...sampleRecipe(), loaves: 2 }, (draft) => { draft.grams.water = 350 })
+test('這裡改了水、另一台改成 2 顆：打好的 350 g 不會自己變成 700 g，連同 1 顆一起留著', () => {
+  const draft = startDraft(sampleRecipe())
+  draft.grams.water = 350
+  const followed = followLatest(draft, sampleRecipe(), { ...sampleRecipe(), loaves: 2, lossRate: 0.188 })
 
-  expect(saved.loaves).toBe(2)
-  expect(saved.doughPerLoaf).toBeCloseTo(910)
-  expect(grams(saved).water).toBeCloseTo(700)
-  expect(grams(saved).flours[0].grams).toBeCloseTo(900)
+  expect(followed.grams.water).toBe(350)
+  expect(recipeFromDraft(followed)).toMatchObject({ loaves: 1, doughPerLoaf: expect.closeTo(910), lossRate: 0.188 })
 })
 
-test('這裡改成 2 顆、另一台改了鹽：鹽用最新的，做 2 顆', () => {
+test('這裡改成 2 顆、另一台改了鹽：顆數和材料整組用這裡的', () => {
   const saved = saveAfter({ ...sampleRecipe(), salt: 0.022 }, (draft) => changeLoaves(draft, 2))
 
   expect(saved.loaves).toBe(2)
-  expect(saved.salt).toBeCloseTo(0.022)
-  expect(saved.doughPerLoaf).toBeCloseTo(885)
+  expect(saved.salt).toBeCloseTo(0.02)
+  expect(grams(saved).water).toBeCloseTo(650)
+})
+
+test('改了顆數和改了材料是同一項，兩邊各改一樣也算撞到，說得出是哪一項', () => {
+  const [more, wetter] = [{ ...sampleRecipe(), loaves: 2 }, { ...sampleRecipe(), hydration: 0.8 }]
+
+  expect(changedParts(sampleRecipe(), more)).toEqual(changedParts(sampleRecipe(), wetter))
+  expect(changedParts(sampleRecipe(), more).map((part) => PART_NAMES[part])).toEqual(['顆數和材料'])
 })
 
 test('兩邊都改了材料：整組用這裡的，不混成誰都沒打算做的配方', () => {

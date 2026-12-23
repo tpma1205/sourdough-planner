@@ -1,19 +1,19 @@
 // 編輯途中另一台裝置改了同一份配方：這裡沒改過的項目跟著最新的內容，改過的留著。
-import { changeLoaves, recipeContent, recipeFromDraft, startDraft } from './recipeDraft.js'
+import { recipeContent, recipeFromDraft, startDraft } from './recipeDraft.js'
 import { STAGE_NAMES, stageSettings } from './stages.js'
 
 // 配方分成幾項，每一項不是整項用這裡的，就是整項用最新的。
-// 材料的比例和每顆麵團重互相影響，一個階段的最短和最長時間也是，拆開來合併會變成誰都沒打算做的配方。
+// 顆數、每顆麵團重和材料互相影響，一個階段的最短和最長時間也是，拆開來合併會變成誰都沒打算做的配方，
+// 打好的克數也會自己改變。
 // 配方增加欄位時要加在這裡，否則改了也不算有變更。
-export const PART_NAMES = { name: '配方名稱', loaves: '顆數', formula: '材料', lossRate: '失重率', ...STAGE_NAMES }
+export const PART_NAMES = { name: '配方名稱', formula: '顆數和材料', lossRate: '失重率', ...STAGE_NAMES }
 
-const formulaOf = ({ flours, hydration, levain, salt, addIns, doughPerLoaf }) => (
-  { flours, hydration, levain, salt, addIns, doughPerLoaf }
+const formulaOf = ({ loaves, doughPerLoaf, flours, hydration, levain, salt, addIns }) => (
+  { loaves, doughPerLoaf, flours, hydration, levain, salt, addIns }
 )
 
 const partsOf = (recipe) => ({
   name: recipe.name,
-  loaves: recipe.loaves,
   formula: formulaOf(recipe),
   lossRate: recipe.lossRate,
   ...stageSettings(recipe),
@@ -42,5 +42,5 @@ export function followLatest(draft, base, latest) {
       Object.keys(theirs.recipe.stages).map((stage) => [stage, sourceOf(stage).recipe.stages[stage]]),
     ),
   }
-  return changeLoaves({ mode, recipe: merged, grams, gramsLoaves }, sourceOf('loaves').recipe.loaves)
+  return { mode, recipe: merged, grams, gramsLoaves }
 }
