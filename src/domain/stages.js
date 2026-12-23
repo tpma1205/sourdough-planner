@@ -17,9 +17,17 @@ const DEFAULT_STAGES = {
   cooling: { minMinutes: 60 },
 }
 
-// 一個批次從頭到尾的階段，折疊幾次就有幾個折疊前靜置
-export function stagesOf() {
-  const settings = DEFAULT_STAGES
+// 配方的流程設定。配方只存改過的部分（recipe.stages，形狀同上），其餘用預設值；
+// 沒有 stages 的舊配方就全部是預設值。
+export function stageSettings({ stages = {} }) {
+  return Object.fromEntries(
+    Object.entries(DEFAULT_STAGES).map(([key, defaults]) => [key, { ...defaults, ...stages[key] }]),
+  )
+}
+
+// 一個批次從頭到尾的階段，折疊幾次就有幾個折疊前靜置。needs 是動作需要的材料種類
+export function stagesOf(recipe) {
+  const settings = stageSettings(recipe)
   const { count } = settings.foldRest
   const folds = Array.from({ length: count }, (_, index) => ({
     key: 'foldRest',
@@ -29,8 +37,8 @@ export function stagesOf() {
     inBulk: true,
   }))
   const stages = [
-    { key: 'autolyse', name: '自解', action: '加魯邦種混勻' },
-    { key: 'saltRest', name: '加鹽前靜置', action: '加鹽混勻', inBulk: true },
+    { key: 'autolyse', name: '自解', action: '加魯邦種混勻', needs: 'levain' },
+    { key: 'saltRest', name: '加鹽前靜置', action: '加鹽混勻', needs: 'salt', inBulk: true },
     ...folds,
     { key: 'bulk', name: '基礎發酵收尾', action: '分割預整型', inBulk: true },
     { key: 'benchRest', name: '鬆弛', action: '最終整型，入發酵籃，放冰箱' },
@@ -39,10 +47,10 @@ export function stagesOf() {
     { key: 'openBake', name: '開蓋烤', action: '出爐' },
     { key: 'cooling', name: '冷卻', action: '結束批次' },
   ]
-  return stages.map(({ fold = null, inBulk = false, ...stage }) => {
+  return stages.map(({ needs = null, fold = null, inBulk = false, ...stage }) => {
     const { minutes, minMinutes = minutes, maxMinutes = minutes ?? null } = settings[stage.key]
     const temperature = temperatureOf(inBulk ? settings.bulk : settings[stage.key])
-    return { ...stage, fold, inBulk, temperature, minMinutes, maxMinutes }
+    return { ...stage, needs, fold, inBulk, temperature, minMinutes, maxMinutes }
   })
 }
 

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { completeStage, currentStage, initialDocument, startBatch } from './index.js'
+import {
+  batchStatus, completeStage, currentStage, endBatch, initialDocument, sampleRecipe, startBatch,
+} from './index.js'
 
 const MINUTE = 60_000
 
@@ -10,6 +12,9 @@ const at = (clock, days = 0) => {
 }
 
 const started = (now = at('12:25'), document = initialDocument()) => startBatch(document, 'sample', now)
+
+// 範例配方改用這些流程設定
+const documentWith = (stages) => ({ ...initialDocument(), recipes: [{ ...sampleRecipe(), stages }] })
 
 // 從開工起依序在這些時刻按完成
 const completedAt = (times, document = started()) => times.reduce(completeStage, document)
@@ -124,4 +129,89 @@ test('建議溫度：基礎發酵橫跨的階段都是 24–28°C，冷藏 4°C�
     ['開蓋烤', { min: 230, max: 230 }],
     ['冷卻', null],
   ])
+})
+
+test('折疊 0 次：加鹽之後直接等基礎發酵收尾，仍能走完', () => {
+  const noFolds = started(at('12:25'), documentWith({ foldRest: { count: 0 } }))
+
+  const salted = completedAt([at('13:25'), at('13:55')], noFolds)
+  expect(currentStage(salted.batch, at('13:55'))).toMatchObject({
+    name: '基礎發酵收尾', action: '分割預整型', minAt: at('17:25'), maxAt: at('18:25'), bulkElapsed: 30 * MINUTE,
+  })
+
+  const { batch } = completedAt([
+    at('17:55'), at('18:20'), at('08:20', 1), at('08:40', 1), at('09:00', 1), at('10:00', 1),
+  ], salted)
+  expect(currentStage(batch, at('10:00', 1))).toBeNull()
+})
+
+test('批次照配方存的時間與溫度走', () => {
+  const custom = documentWith({ autolyse: { minutes: 45 }, openBake: { temperature: 220 } })
+  const document = started(at('12:25'), custom)
+  expect(currentStage(document.batch, at('12:25')).remaining).toBe(45 * MINUTE)
+
+  const { batch } = completedAt(Array(9).fill(at('13:10')), document)
+  expect(currentStage(batch, at('13:10'))).toMatchObject({ name: '加蓋烤', action: '開蓋，降到 220°C' })
+})
+
+test('批次用開始當下的配方副本，之後修改或刪除配方都不影響它', () => {
+  const before = completedAt([at('13:25')])
+  const edited = { ...sampleRecipe(), doughPerLoaf: 1000, stages: { saltRest: { minutes: 5 } } }
+
+  for (const recipes of [[edited], []]) {
+    const { batch } = { ...before, recipes }
+    expect(batch.recipe).toEqual(sampleRecipe())
+    expect(currentStage(batch, at('13:25')).remaining).toBe(30 * MINUTE)
+  }
+})
+
+test('存檔後重新打開，倒數仍然正確', () => {
+  const { batch } = JSON.parse(JSON.stringify(completedAt([at('13:25')])))
+
+  expect(currentStage(batch, at('13:35'))).toMatchObject({ name: '加鹽前靜置', remaining: 20 * MINUTE })
+})
+
+test('已經有批次時不能再開始一個', () => {
+  const document = completedAt([at('13:25')])
+
+  expect(startBatch(document, 'sample', at('14:00'))).toEqual(document)
+})
+
+test('冷卻完成後是待收尾，再按完成也不變；結束批次就清掉，不留歷史', () => {
+  const cooling = completedAt(Array(11).fill(at('09:00', 1)))
+  expect(currentStage(cooling.batch, at('09:00', 1)).name).toBe('冷卻')
+  expect(batchStatus(cooling.batch)).toBe('running')
+
+  const cooled = completeStage(cooling, at('10:00', 1))
+  expect(batchStatus(cooled.batch)).toBe('finishing')
+  expect(completeStage(cooled, at('10:01', 1))).toEqual(cooled)
+
+  expect(endBatch(cooled)).toEqual(initialDocument())
+})
+
+test('中途放棄也是清掉批次，之後可以重新開始', () => {
+  const abandoned = endBatch(completedAt([at('13:25')]))
+  expect(abandoned).toEqual(initialDocument())
+
+  expect(currentStage(started(at('15:00'), abandoned).batch, at('15:00')).name).toBe('自解')
+})
+
+test('目前階段的調整量讓整段平移，完成時和時刻一起保存，下一個階段從 0 開始', () => {
+  const document = completedAt(Array(6).fill(at('13:25')))
+  const adjusted = { ...document, batch: { ...document.batch, adjustment: 5 * MINUTE } }
+  expect(currentStage(adjusted.batch, at('17:25'))).toMatchObject({
+    startedAt: at('13:25'), minAt: at('17:30'), maxAt: at('18:30'), remaining: 5 * MINUTE,
+  })
+
+  const { batch } = completeStage(adjusted, at('17:40'))
+  expect(batch.completions.at(-1)).toEqual({ at: at('17:40'), adjustment: 5 * MINUTE })
+  expect(currentStage(batch, at('17:40'))).toMatchObject({ name: '鬆弛', minAt: at('18:00') })
+})
+
+test('動作需要材料時列出克數：加魯邦種 100 g、加鹽 10 g', () => {
+  const needed = (...times) => currentStage(completedAt(times).batch, at('12:25')).ingredient
+
+  expect(needed()).toMatchObject({ name: '魯邦種', grams: '100' })
+  expect(needed(at('13:25'))).toMatchObject({ name: '鹽', grams: '10' })
+  expect(needed(at('13:25'), at('13:55'))).toBeNull()
 })

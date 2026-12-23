@@ -1,5 +1,5 @@
 // 顯示用的取位規則：克數取整數，鹽和百分比取一位小數（整數時不補 .0）。
-// 回傳不含單位的字串，單位由畫面加上。
+// 重量和百分比回傳不含單位的字串，單位由畫面加上。時間長度以毫秒傳入。
 
 const rounded = (value, digits) => String(Number(value.toFixed(digits)))
 
@@ -8,3 +8,23 @@ export const formatGrams = (grams) => rounded(grams, 0)
 export const formatSaltGrams = (grams) => rounded(grams, 1)
 
 export const formatPercent = (ratio) => rounded(ratio * 100, 1)
+
+const twoDigits = (value) => String(value).padStart(2, '0')
+
+// 倒數，例如 5:09、1:05:09。不足 1 秒算 1 秒，所以時間真的到了才是 0:00；過了停在 0:00
+export function formatCountdown(remaining) {
+  const total = Math.max(0, Math.ceil(remaining / 1000))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor(total / 60) % 60
+  const clock = hours ? `${hours}:${twoDigits(minutes)}` : String(minutes)
+  return `${clock}:${twoDigits(total % 60)}`
+}
+
+// 已經過的時間，例如 35 分、2 小時 35 分。不足 1 分不計
+export function formatDuration(elapsed) {
+  const total = Math.floor(elapsed / 60_000)
+  const hours = Math.floor(total / 60)
+  const minutes = total % 60
+  if (!hours) return `${minutes} 分`
+  return minutes ? `${hours} 小時 ${minutes} 分` : `${hours} 小時`
+}
