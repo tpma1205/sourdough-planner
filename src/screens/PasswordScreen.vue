@@ -2,6 +2,7 @@
 // 還沒登入時只看得到這個畫面：第一次使用時設定密碼，之後每台裝置輸入一次。
 import { computed, ref } from 'vue'
 import { useAccess } from '../sync/useAccess.js'
+import { useUnsaved } from '../composables/useUnsaved.js'
 import ActionButton from '../components/ActionButton.vue'
 
 const TEXTS = {
@@ -25,6 +26,7 @@ const { access, message, lost, check, setUp, logIn, replaceOwn, keepOwn } = useA
 
 const texts = computed(() => TEXTS[access.value])
 const password = ref('')
+useUnsaved(() => password.value !== '')
 const isVisible = ref(false)
 const isBusy = ref(false)
 const canAddToHomeScreen = 'standalone' in navigator // 只有 iPhone 和 iPad 有這個屬性

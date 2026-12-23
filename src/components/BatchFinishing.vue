@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { bakedWeightProblem, parseNumber } from '../domain/index.js'
+import { useUnsaved } from '../composables/useUnsaved.js'
 import ActionButton from './ActionButton.vue'
 import ReadoutLayout from './ReadoutLayout.vue'
 
@@ -11,6 +12,7 @@ const props = defineProps({
 const emit = defineEmits(['finish', 'undo']) // finish 帶著每顆實際重量，略過時是 null
 
 const typed = ref('')
+useUnsaved(() => typed.value !== '')
 const bakedPerLoaf = computed(() => (
   props.original && typed.value.trim() ? parseNumber(typed.value) : null
 ))
