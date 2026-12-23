@@ -5,23 +5,30 @@
 - `GLOSSARY.md`：畫面文字、註解、文件和 commit 訊息都用這裡的詞，避開列在 _Avoid_ 的詞。
 - `docs/spec.md`：完整規格與範圍外清單。規格沒寫到的，取最簡單的解讀並在回報時說明。
 - `docs/adr/`：架構決策。要換掉既有技術或資料存放方式之前先讀。
+- `docs/sync-service.md`：資料服務的本機開發、部署，以及清除忘記的密碼。
 
 ## 指令
 
 ```bash
 npm run dev                       # 開發伺服器，網址要帶 /sourdough-planner/
-npm test                          # 全部測試，跑完就結束
+npm test                          # 網頁的全部測試，跑完就結束
 npx vitest run -t "總含水率"       # 只跑名稱符合的測試
-npm run build && npm run preview  # 檢查正式版
+VITE_SYNC_URL=http://localhost:8787 npm run build && npm run preview  # 檢查正式版；不加網址會連到正式的資料
+
+npm --prefix worker ci            # 資料服務有自己的套件，第一次要另外安裝
+npm --prefix worker run dev       # 本機的資料服務，開發網頁時要同時開著
+npm --prefix worker test          # 資料服務的全部測試
 ```
 
-push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` 的 `base` 要和 repo 名稱一致。
+push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pages；資料服務要另外部署。`vite.config.js` 的 `base` 要和 repo 名稱一致。
 
 ## 三層與界線
 
 1. **領域核心 `src/domain/`**：純函式，所有重量與時間的計算都在這裡，包括顯示取位。「現在」和新的 id 由呼叫端傳入；這一層只 import 同層的檔案。外部一律從 `index.js` 取用。一個主題一個檔案，配上同名的 `*.test.js`，並在 `index.js` 加一行 `export *`。
-2. **同步層 `src/sync/`**：讀寫資料文件。`deviceStore.js` 開頭寫明儲存介面（`read`／`write`），換儲存方式時實作同樣的介面，並在 `useDocument.js` 換上。
-3. **畫面 `src/screens/`、`src/components/`、`src/composables/`**：只透過 `useDocument()` 讀寫資料，數字都向領域核心要，自己只負責排版和單位。`#/` 是批次，`#/recipes` 是配方清單，`#/recipes/new` 是新增配方，`#/recipes/:id` 是編輯配方。
+2. **同步層 `src/sync/`**：`useDocument.js` 讀寫資料文件，`useAccess.js` 管理設定密碼、登入和登出。`serviceStore.js` 開頭寫明儲存介面（`read`／`write`），換儲存方式時實作同樣的介面，並在 `useDocument.js` 換上。裝置上保存的東西都在 `device.js`。
+3. **畫面 `src/screens/`、`src/components/`、`src/composables/`**：只透過 `useDocument()` 讀寫資料，用 `useAccess()` 登入和登出，數字都向領域核心要，自己只負責排版和單位。`#/` 是批次，`#/recipes` 是配方清單，`#/recipes/new` 是新增配方，`#/recipes/:id` 是編輯配方；還沒登入時一律是密碼畫面。
+
+**資料服務 `worker/`** 獨立安裝、測試和部署。`src/index.js` 是 HTTP 介面，規則在 `src/store.js`；寫入規則直接用領域核心的 `commitDocument`。
 
 ## 資料文件
 
@@ -40,7 +47,7 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 只有兩個接縫，都從公開介面驗證行為，期望值取自規格：
 
 1. 領域核心的 `src/domain/index.js`。
-2. 資料服務的 HTTP 介面（在 Cloudflare，見 ADR-0001）。
+2. 資料服務的 HTTP 介面（`worker/test/`，用 `service.js` 裡的函式呼叫）。
 
 畫面和同步層用真的瀏覽器檢查：手機直式 390×844 與電腦 1280×800，深色與淺色都看。
 
@@ -50,5 +57,5 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 - 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`、階段 `stage`、基礎發酵 `bulk`、完成 `completion`、目標出爐時間 `targetAt`、預估出爐時間 `bakedAt`。
 - 顏色、字級、間距用 `src/styles/tokens.css` 的變數，深淺色在同一行用 `light-dark()` 定義。可以按的東西至少 `--tap` 高；重量和時間加上 `.figure`。
 - 主面板（`ReadoutLayout`）只放當下最重要的一個數字。
-- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。只是提醒、仍可儲存的不放進去，例如 `foldTimeWarning`。
+- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。材料可以用克數或百分比輸入（`draft.mode`），`draft.grams` 和 `draft.recipe` 只有正在輸入的那一份是準的，要用配方時一律呼叫 `recipeFromDraft`。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。只是提醒、仍可儲存的不放進去，例如 `foldTimeWarning`。
 - repo 是公開的：密碼、金鑰、email、個人配方都不進 repo，測試資料也一樣。

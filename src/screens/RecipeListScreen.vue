@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { calculateRecipe, copyRecipe, formatGrams, formatPercent, removeRecipe } from '../domain/index.js'
 import { useDocument } from '../sync/useDocument.js'
+import LogOut from '../components/LogOut.vue'
 
 const { doc, update } = useDocument()
 
@@ -45,6 +46,7 @@ function remove({ id, name }) {
       </li>
     </ul>
     <p v-else class="empty">還沒有配方。新增一份，就能算出含水率和重量，也才能開始批次。</p>
+    <LogOut />
   </div>
 </template>
 

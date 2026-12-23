@@ -3,7 +3,7 @@
 // 每個區塊是一個元件，用 v-model 拿到同一份草稿；要增加可設定的東西時，加一個區塊並放進下面的版面。
 import { computed, ref, toRaw } from 'vue'
 import {
-  calculateRecipe, draftProblems, formatPercent, recipeFromDraft, saveRecipe, startDraft,
+  calculateRecipe, draftProblems, formatPercent, recipeContent, recipeFromDraft, saveRecipe, startDraft,
 } from '../../domain/index.js'
 import { useDocument } from '../../sync/useDocument.js'
 import { confirmLeave } from '../../composables/useRoute.js'
@@ -30,7 +30,7 @@ const problemsOf = (...fields) => problems.value
   .filter(({ field }) => fields.includes(field))
   .map(({ message }) => message)
 
-const content = computed(() => JSON.stringify(draft.value))
+const content = computed(() => recipeContent(edited.value))
 const savedContent = ref(content.value)
 const changed = computed(() => content.value !== savedContent.value)
 confirmLeave(() => changed.value)
@@ -73,7 +73,9 @@ async function save() {
 
     <form novalidate @submit.prevent="save">
       <BasicsSection v-model="draft" :problems-of="problemsOf" />
-      <IngredientsSection v-model="draft" :recipe="edited" :problems-of="problemsOf" />
+      <IngredientsSection
+        v-model="draft" :recipe="edited" :ingredients="result.ingredients" :problems-of="problemsOf"
+      />
       <WeightsSection v-model="draft" :result="result" :problems-of="problemsOf" />
       <StagesSection v-model="draft" :problems-of="problemsOf" />
 

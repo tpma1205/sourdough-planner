@@ -1,0 +1,105 @@
+import { DurableObject } from 'cloudflare:workers'
+import { createHash, randomBytes } from 'node:crypto'
+import { commitDocument } from '../../src/domain/index.js'
+import { hashPassword, verifyPassword } from './password.js'
+
+const MIN_PASSWORD_LENGTH = 8
+const MAX_FAILURES = 5
+const LOCK_MINUTES = 15
+const MINUTE = 60_000
+
+const NO_ATTEMPTS = { failures: 0, lockedUntil: 0 }
+
+const NOT_LOGGED_IN = { status: 401, body: { error: 'not-logged-in' } }
+const INVALID_DOCUMENT = { status: 400, body: { error: 'invalid-document' } }
+const locked = (remaining) => ({ status: 429, body: { error: 'locked', minutesLeft: Math.ceil(remaining / MINUTE) } })
+const hashToken = (token) => createHash('sha256').update(token).digest('hex')
+
+// 只擋下明顯不是資料文件的內容，免得一次錯誤的寫入蓋掉所有配方
+const isDocument = (value) => Number.isInteger(value?.version) && Array.isArray(value.recipes) && value.batch !== undefined
+
+// 整個服務只有一個 Store，保存密碼雜湊、憑證雜湊、輸錯次數和資料文件。每個方法對應一種操作，
+// 回傳 { status, body }。方法裡沒有 await，檢查和寫入之間不會插進別的請求。
+export class Store extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env)
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS items (name TEXT PRIMARY KEY, value TEXT NOT NULL)')
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS tokens (hash TEXT PRIMARY KEY)')
+  }
+
+  status() {
+    return { status: 200, body: { configured: this.#get('password') !== null } }
+  }
+
+  setUp(password, document) {
+    if (this.#get('password')) return { status: 409, body: { error: 'already-configured' } }
+    if ([...password].length < MIN_PASSWORD_LENGTH) return { status: 400, body: { error: 'password-too-short' } }
+    if (!isDocument(document)) return INVALID_DOCUMENT
+
+    // 清除忘記的密碼後重新設定時，資料文件還在，要保留。
+    // 先存資料再存密碼：資料存不進去時還可以重新設定。
+    if (!this.#get('document')) this.#set('document', commitDocument(null, document).document)
+    this.#set('attempts', NO_ATTEMPTS)
+    this.#set('password', hashPassword(password))
+    return this.#enter()
+  }
+
+  // 暫停登入時連密碼都不比對，所以暫停期間輸入對的密碼也不能登入
+  logIn(password) {
+    const stored = this.#get('password')
+    if (!stored) return { status: 409, body: { error: 'not-configured' } }
+
+    const now = Date.now()
+    const { failures, lockedUntil } = this.#get('attempts')
+    if (now < lockedUntil) return locked(lockedUntil - now)
+
+    if (verifyPassword(password, stored)) {
+      this.#set('attempts', NO_ATTEMPTS)
+      return this.#enter()
+    }
+    if (failures + 1 < MAX_FAILURES) {
+      this.#set('attempts', { failures: failures + 1, lockedUntil: 0 })
+      return { status: 401, body: { error: 'wrong-password' } }
+    }
+    this.#set('attempts', { failures: 0, lockedUntil: now + LOCK_MINUTES * MINUTE })
+    return locked(LOCK_MINUTES * MINUTE)
+  }
+
+  logOut(token) {
+    this.ctx.storage.sql.exec('DELETE FROM tokens WHERE hash = ?', hashToken(token))
+    return { status: 200, body: {} }
+  }
+
+  read(token) {
+    if (!this.#isLoggedIn(token)) return NOT_LOGGED_IN
+    return { status: 200, body: this.#get('document') }
+  }
+
+  write(token, proposed) {
+    if (!this.#isLoggedIn(token)) return NOT_LOGGED_IN
+    if (!isDocument(proposed)) return INVALID_DOCUMENT
+
+    const { saved, document } = commitDocument(this.#get('document'), proposed)
+    if (saved) this.#set('document', document)
+    return { status: saved ? 200 : 409, body: document }
+  }
+
+  #enter() {
+    const token = randomBytes(32).toString('base64url')
+    this.ctx.storage.sql.exec('INSERT INTO tokens (hash) VALUES (?)', hashToken(token))
+    return { status: 200, body: { token, document: this.#get('document') } }
+  }
+
+  #isLoggedIn(token) {
+    return this.ctx.storage.sql.exec('SELECT 1 FROM tokens WHERE hash = ?', hashToken(token)).toArray().length > 0
+  }
+
+  #get(name) {
+    const [row] = this.ctx.storage.sql.exec('SELECT value FROM items WHERE name = ?', name).toArray()
+    return row ? JSON.parse(row.value) : null
+  }
+
+  #set(name, value) {
+    this.ctx.storage.sql.exec('INSERT OR REPLACE INTO items (name, value) VALUES (?, ?)', name, JSON.stringify(value))
+  }
+}

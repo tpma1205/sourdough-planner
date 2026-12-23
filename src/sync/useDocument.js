@@ -1,14 +1,22 @@
 // 全站共用的資料文件。畫面只從這裡讀寫，不知道資料存在哪裡。
-import { ref, shallowReadonly, shallowRef } from 'vue'
-import { initialDocument } from '../domain/index.js'
-import { deviceStore as store } from './deviceStore.js'
+import { ref, shallowReadonly, shallowRef, watch } from 'vue'
+import { serviceStore as store } from './serviceStore.js'
+import { useAccess } from './useAccess.js'
 
 const doc = shallowRef(null) // null：還沒讀到
 const error = ref('')
 
+// 登入後讀取，登出後清掉
+const { access } = useAccess()
+watch(access, (state) => {
+  doc.value = null
+  error.value = ''
+  if (state === 'granted') load()
+}, { immediate: true })
+
 async function load() {
   try {
-    doc.value = (await store.read()) ?? (await store.write(initialDocument())).document
+    doc.value = await store.read()
     error.value = ''
   } catch {
     error.value = '讀不到配方資料，請重新整理再試一次。'
@@ -31,5 +39,5 @@ async function update(change) {
 }
 
 export function useDocument() {
-  return { doc: shallowReadonly(doc), error: shallowReadonly(error), load, update }
+  return { doc: shallowReadonly(doc), error: shallowReadonly(error), update }
 }
