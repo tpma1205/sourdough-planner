@@ -13,6 +13,10 @@ export function commitDocument(current, proposed) {
   return { saved: true, document: { ...proposed, version: proposed.version + 1 } }
 }
 
+// 收到資料文件後要顯示哪一份。回應不一定照順序回來：儲存前送出的讀取可能比儲存晚到，帶著舊資料的不採用。
+// 版本號沒變時也留著原本的那一份，畫面就不必重新整理
+export const newerDocument = (shown, received) => (shown && received.version <= shown.version ? shown : received)
+
 const same = (one, other) => JSON.stringify(one) === JSON.stringify(other)
 
 // current 換成 next 會失去的配方和批次，沒有時是 null。沒改過的範例配方不算。
