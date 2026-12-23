@@ -2,6 +2,7 @@
 import { estimateBatch } from './estimate.js'
 
 const MINUTE = 60_000
+const TARGET_STEP = 5 * MINUTE // 建議的目標出爐時間取到 5 分鐘，也至少留 5 分鐘讓人填好再排定
 
 // batch 只需要 recipe 和 targetAt，所以排定前和待開工時都能用。
 //   earliestAt / latestAt         可接受的最早與最晚開工時間，冷藏發酵用到最長與最短時間
@@ -10,12 +11,14 @@ const MINUTE = 60_000
 //   status                        onTime 還沒過建議時間；pastSuggested 已過建議、未過最晚；tooLate 已過最晚
 //   bakedAt                       現在開工的預估出爐時間，tooLate 時就是最快幾點能出爐
 //   targetAt                      目標出爐時間
+//   soonestTarget                 來不及時建議改成的目標出爐時間，照著填幾分鐘內都還來得及
 export function startTimes(batch, now) {
   const { bakedAt, targetAt } = estimateBatch(batch, now)
   // 目標無限早或無限晚時，冷藏發酵就會用到最短或最長時間；null 是中間值
   const totalFor = (coldProofTarget) => estimateBatch({ recipe: batch.recipe, targetAt: coldProofTarget }, 0).bakedAt
   const suggestedAt = targetAt - totalFor(null)
-  const latestAt = targetAt - totalFor(-Infinity)
+  const shortest = totalFor(-Infinity)
+  const latestAt = targetAt - shortest
   return {
     earliestAt: targetAt - totalFor(Infinity),
     suggestedAt,
@@ -25,6 +28,7 @@ export function startTimes(batch, now) {
     status: now <= suggestedAt ? 'onTime' : now <= latestAt ? 'pastSuggested' : 'tooLate',
     bakedAt,
     targetAt,
+    soonestTarget: Math.ceil((now + shortest + TARGET_STEP) / TARGET_STEP) * TARGET_STEP,
   }
 }
 
