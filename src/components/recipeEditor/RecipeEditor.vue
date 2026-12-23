@@ -1,9 +1,10 @@
 <script setup>
 // 編輯一份配方。輸入都先留在草稿裡，按下儲存才寫進資料文件。
 // 每個區塊是一個元件，用 v-model 拿到同一份草稿；要增加可設定的東西時，加一個區塊並放進下面的版面。
-import { computed, ref, toRaw } from 'vue'
+import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 import {
-  calculateRecipe, draftProblems, formatPercent, recipeContent, recipeFromDraft, saveRecipe, startDraft,
+  PART_NAMES, calculateRecipe, changedParts, draftProblems, followLatest, formatPercent, recipeFromDraft, saveRecipe,
+  startDraft,
 } from '../../domain/index.js'
 import { useDocument } from '../../sync/useDocument.js'
 import { confirmLeave } from '../../composables/useRoute.js'
@@ -15,9 +16,10 @@ import StagesSection from './StagesSection.vue'
 import WeightsSection from './WeightsSection.vue'
 
 const props = defineProps({
-  recipe: { type: Object, required: true },
+  recipe: { type: Object, default: null }, // 打開時一定有；編輯途中變成 null 表示在另一台裝置刪除了
   isNew: { type: Boolean, default: false },
 })
+const emit = defineEmits(['unsaved']) // 帶著 true 或 false：現在離開會不會弄丟輸入
 
 const { update } = useDocument()
 
@@ -30,32 +32,48 @@ const problemsOf = (...fields) => problems.value
   .filter(({ field }) => fields.includes(field))
   .map(({ message }) => message)
 
-const content = computed(() => recipeContent(edited.value))
-const savedContent = ref(content.value)
-const changed = computed(() => content.value !== savedContent.value)
-confirmLeave(() => changed.value)
+// 另一台裝置改了這份配方時，這裡沒改過的項目跟著更新，改過的留在草稿裡，按下儲存才寫入
+const base = shallowRef(props.recipe) // 草稿依據的配方
+const changes = computed(() => changedParts(base.value, edited.value))
+const changedElsewhere = ref([])
+const overwrites = computed(() => changes.value.filter((part) => changedElsewhere.value.includes(part)))
+watch(() => props.recipe, (latest) => {
+  if (!latest) return
+  changedElsewhere.value.push(...changedParts(base.value, latest))
+  draft.value = followLatest(toRaw(draft.value), base.value, latest)
+  base.value = latest
+})
+
+const isDeleted = computed(() => !props.recipe)
+const isUnsaved = computed(() => changes.value.length > 0 || isDeleted.value)
+watch(isUnsaved, (unsaved) => emit('unsaved', unsaved))
+confirmLeave(() => isUnsaved.value)
 
 const saving = ref(false)
-const canSave = computed(() => problems.value.length === 0 && (changed.value || props.isNew) && !saving.value)
+const canSave = computed(() => problems.value.length === 0 && (isUnsaved.value || props.isNew) && !saving.value)
 
 const status = computed(() => {
   if (problems.value.length > 1) return `${problems.value[0].message}，另外還有 ${problems.value.length - 1} 個地方要改`
   if (problems.value.length) return problems.value[0].message
-  if (changed.value) return '有未儲存的變更'
+  if (isDeleted.value) return '這份配方已在另一台裝置刪除，儲存會重新加入'
+  if (overwrites.value.length) {
+    return `另一台裝置也改了${overwrites.value.map((part) => PART_NAMES[part]).join('、')}，儲存會換成這裡的`
+  }
+  if (isUnsaved.value) return '有未儲存的變更'
   return props.isNew ? '還沒有儲存' : '已儲存'
 })
 
 async function save() {
   if (!canSave.value) return
   const recipe = recipeFromDraft(toRaw(draft.value))
-  const saveContent = content.value
 
   saving.value = true
   const saved = await update((doc) => saveRecipe(doc, recipe))
   saving.value = false
   if (!saved) return
 
-  savedContent.value = saveContent
+  base.value = recipe
+  changedElsewhere.value = []
   if (props.isNew) location.replace(`#/recipes/${recipe.id}`)
 }
 </script>
