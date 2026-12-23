@@ -1,7 +1,7 @@
 // 全站共用的資料文件。畫面只從這裡讀寫，不知道資料存在哪裡。
 import { ref, shallowReadonly, shallowRef, watch } from 'vue'
 import { applyChanges, newerDocument } from '../domain/index.js'
-import { offline, readAt } from './connection.js'
+import { offline, readAt, showingKept, showingLatest, showingNothingNew } from './connection.js'
 import { device } from './device.js'
 import { serviceStore as store } from './serviceStore.js'
 import { useAccess } from './useAccess.js'
@@ -22,8 +22,7 @@ const { access } = useAccess()
 watch(access, (state) => {
   const last = state === 'granted' ? device.last() : null
   doc.value = last?.document ?? null
-  readAt.value = last?.readAt ?? null
-  offline.value = null
+  showingKept(last?.readAt ?? null)
   error.value = ''
   follow()
 }, { immediate: true })
@@ -43,7 +42,7 @@ async function load() {
   try {
     show(await store.read())
   } catch {
-    offline.value ??= true
+    showingNothingNew()
     if (!doc.value) error.value = '連不上資料服務，還沒有讀到資料。恢復連線後會自動讀取。'
   }
 }
@@ -52,8 +51,7 @@ async function load() {
 function show(received) {
   // 開啟後第一次收到的一律採用；裝置上保存的那份只是還沒收到之前先看的
   const latest = offline.value === null ? received : newerDocument(doc.value, received)
-  offline.value = false
-  readAt.value = Date.now()
+  showingLatest()
   device.keepLast(latest, readAt.value)
   if (latest === doc.value) return
   doc.value = latest
