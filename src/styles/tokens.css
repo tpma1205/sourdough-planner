@@ -1,0 +1,40 @@
+/* 共用的設計變數。元件只用這裡的變數，不寫死顏色。
+   light-dark() 依系統深淺色取前者或後者，建置時會轉成舊瀏覽器也能用的寫法。 */
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#f1f4f1, #141a18);
+  --surface: light-dark(#ffffff, #1d2522);
+  --ink: light-dark(#1b2623, #e5ebe7);
+  --ink-soft: light-dark(#52615b, #a5b3ad);
+  --line: light-dark(#d3dcd7, #33403b);
+
+  /* 琺瑯鍋綠：主面板、主要按鈕、目前所在位置 */
+  --panel: light-dark(#1f4f43, #1c4238);
+  --on-panel: light-dark(#f5f9f6, #eaf2ed);
+  --on-panel-soft: light-dark(#c3d8cf, #b3c9c0);
+  --accent: light-dark(#1f5e4e, #8fc9b3);
+
+  /* 需要留意、不能繼續；當文字或底色都可以，底色上的字用 --surface */
+  --warn: light-dark(#8a5200, #f0b45a);
+  --danger: light-dark(#a62b1f, #ff9c8c);
+
+  --font-text: -apple-system, 'PingFang TC', 'Segoe UI', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+  --font-figure: 'Barlow Semi Condensed', var(--font-text);
+
+  --text-note: 1rem;
+  --text-body: 1.125rem;
+  --text-title: 1.5rem;
+  --text-figure: 1.75rem;
+  --text-readout: clamp(7rem, 34vw, 11rem); /* 主面板的大字，一個手臂外也看得清楚 */
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+
+  --tap: 56px; /* 可以按的東西至少這麼高 */
+  --radius: 10px;
+  --nav-height: 64px;
+}
