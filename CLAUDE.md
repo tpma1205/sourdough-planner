@@ -25,8 +25,16 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 ## 三層與界線
 
 1. **領域核心 `src/domain/`**：純函式，所有重量與時間的計算都在這裡，包括顯示取位。「現在」和新的 id 由呼叫端傳入；這一層只 import 同層的檔案。外部一律從 `index.js` 取用。一個主題一個檔案，配上同名的 `*.test.js`，並在 `index.js` 加一行 `export *`。
-2. **同步層 `src/sync/`**：`useDocument.js` 讀寫資料文件，`useAccess.js` 管理設定密碼、登入和登出。`serviceStore.js` 開頭寫明儲存介面（`read`／`write`），換儲存方式時實作同樣的介面，並在 `useDocument.js` 換上。裝置上保存的東西都在 `device.js`。
+2. **同步層 `src/sync/`**：`useDocument.js` 讀寫資料文件，`useAccess.js` 管理設定密碼、登入和登出。`serviceStore.js` 開頭寫明儲存介面（`read`／`write`），換儲存方式時實作同樣的介面，並在 `useDocument.js` 換上。裝置上保存的東西都在 `device.js`，連不連得上由 `connection.js` 判斷。
 3. **畫面 `src/screens/`、`src/components/`、`src/composables/`**：只透過 `useDocument()` 讀寫資料，用 `useAccess()` 登入和登出，數字都向領域核心要，自己只負責排版和單位。`#/` 是批次，`#/recipes` 是配方清單，`#/recipes/new` 是新增配方，`#/recipes/:id` 是編輯配方；還沒登入時一律是密碼畫面。
+
+**網頁快取 `src/pwa/`** 讓網頁離線也能開啟：`sw.js` 是 service worker，`plugin.js` 在建置時填入檔案清單和版本，`register.js` 讓開著的網頁換到新版。
+
+- 只處理網頁自己的檔案，資料服務的請求不能經過它，也不能存進快取。
+- 開啟網頁時，它的每一次等待都要有短的期限，到期就用快取。新版的檔案湊齊了才換，不會新舊混用。
+- 換新版會重新載入網頁。元件裡有還沒存的輸入時，用 `useUnsaved(check)` 登記（`confirmLeave` 已經包含），會等存好或離開後再換。
+- 只有建置出來的正式版才有。檢查離線或換版時用正式版；其他瀏覽器檢查用 Playwright 的 `serviceWorkers: 'block'`，免得看到舊的檔案。
+- `public/` 的檔案都會存進快取，不要放子資料夾。圖示的原稿是 `icon.svg`，改了要用瀏覽器重新截成 `apple-touch-icon.png`（180）、`icon-192.png` 和 `icon-512.png`，不留透明，也不切圓角。
 
 **資料服務 `worker/`** 獨立安裝、測試和部署。`src/index.js` 是 HTTP 介面，規則在 `src/store.js`；寫入規則直接用領域核心的 `commitDocument`。
 
@@ -38,6 +46,7 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - 存檔中按下的修改還沒送出，由 `update` 排隊，存好後合成一次，套用在最新的 doc。前一次沒有存成（版本不符或連不上），排隊的一起放棄，因為那些是看著舊資料按的。
 - 對批次的修改一律包在 `onSeenStage(按下時的批次, change)`（`src/domain/changes.js`）：輪到時已經換了階段就不套用。所以快按三次加 5 分鐘都算，連按兩下完成只前進一個階段。另外，畫面剛換階段的半秒內不理會按下（`BatchScreen.vue`）。
 - 網頁開著時每 15 秒讀一次，回到前景立即讀，所以 `doc` 隨時會換成較新的一份。畫面上還沒儲存的輸入放在元件自己的狀態裡，不能因為 `doc` 換掉而重設。讀取失敗不是版本不符，不顯示那個提示。
+- 開啟時先顯示裝置上最後一次讀到的，再換成最新的。請求失敗，或 3 秒沒有回應，`offline` 就是 `true`：畫面標示讀到的時間，`update` 不送出也不留著補送，直接說明沒有存成功。之後讀到資料就恢復。不要用 `navigator.onLine` 判斷。
 - 配方存比例，不存克數，形狀見 `sampleRecipe()`。比例是小數（0.75 就是 75%），不先四捨五入。
 - 新增欄位時，裝置上既有的文件不會有它，讀取的地方要給預設值。
 - `recipes` 可以是空的：最後一份配方也能刪除，用到配方的畫面都要處理。

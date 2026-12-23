@@ -40,7 +40,10 @@ if (access.value === 'checking') check()
 </template>
 
 <style scoped>
-main { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
+main {
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  overflow-anchor: none; /* 不然標示出現時 Chrome 可能自己往下捲，蓋住第一行 */
+}
 .offline { --notice-height: 2.5rem; }
 .notices {
   position: sticky; /* 捲到下面按儲存時也看得到 */
