@@ -1,5 +1,5 @@
 <script setup>
-import { formatGrams, formatPercent, parsePercent } from '../../domain/index.js'
+import { changeDoughPerLoaf, formatGrams, formatPercent, parseNumber, parsePercent } from '../../domain/index.js'
 import FieldRow from './FieldRow.vue'
 import NumberField from './NumberField.vue'
 
@@ -14,7 +14,12 @@ const draft = defineModel({ type: Object, required: true })
   <section>
     <h2>重量</h2>
     <FieldRow label="麵團總重" unit="g"><output class="figure">{{ formatGrams(result.doughWeight) }}</output></FieldRow>
-    <FieldRow label="每顆麵團重" unit="g"><output class="figure">{{ formatGrams(result.doughPerLoaf) }}</output></FieldRow>
+    <NumberField
+      label="每顆麵團重" note="材料會跟著縮放" unit="g"
+      :model-value="result.doughPerLoaf" :format="formatGrams" :parse="parseNumber"
+      :problems="problemsOf('doughPerLoaf')"
+      @update:model-value="draft = changeDoughPerLoaf(draft, $event)"
+    />
     <NumberField
       v-model="draft.recipe.lossRate" label="失重率" unit="%"
       :format="formatPercent" :parse="parsePercent" :problems="problemsOf('lossRate')"

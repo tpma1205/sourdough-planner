@@ -56,5 +56,5 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`、階段 `stage`、基礎發酵 `bulk`、完成 `completion`、目標出爐時間 `targetAt`、預估出爐時間 `bakedAt`。
 - 顏色、字級、間距用 `src/styles/tokens.css` 的變數，深淺色在同一行用 `light-dark()` 定義。可以按的東西至少 `--tap` 高；重量和時間加上 `.figure`。
 - 主面板（`ReadoutLayout`）只放當下最重要的一個數字。
-- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。只是提醒、仍可儲存的不放進去，例如 `foldTimeWarning`。
+- 編輯配方時改的是草稿（`src/domain/recipeDraft.js`），按下儲存才寫入。材料可以用克數或百分比輸入（`draft.mode`），`draft.grams` 和 `draft.recipe` 只有正在輸入的那一份是準的，要用配方時一律呼叫 `recipeFromDraft`。`src/components/recipeEditor/` 裡一個區塊一個元件；不能儲存的原因一律加在 `draftProblems`，畫面用 `problemsOf(欄位)` 取用。只是提醒、仍可儲存的不放進去，例如 `foldTimeWarning`。
 - repo 是公開的：密碼、金鑰、email、個人配方都不進 repo，測試資料也一樣。
