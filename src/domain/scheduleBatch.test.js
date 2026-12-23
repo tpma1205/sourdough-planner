@@ -14,7 +14,7 @@ test('排定後是待開工：還沒有目前階段，不會自己開工', () =>
   const { batch } = scheduled()
 
   expect(batchStatus(batch)).toBe('scheduled')
-  expect(startTimes(batch, at('08:00'))).toMatchObject({ suggestedAt: at('12:25'), status: 'onTime' })
+  expect(startTimes(batch, at('08:00'))).toMatchObject({ suggestedAt: at('12:25'), status: 'tooEarly' })
   expect(currentStage(batch, at('12:25'))).toBeNull()
   expect(batchStatus(batch)).toBe('scheduled')
 })

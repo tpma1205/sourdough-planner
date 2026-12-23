@@ -15,14 +15,20 @@ const MESSAGES = {
 // 目前階段的倒數。先數到最短時間，過了再數到最長時間；minAt / maxAt 見 estimate.js。
 //   timing     倒數的狀態，MESSAGES 的其中一個
 //   message    狀態的文字
+//   countsTo   有時間範圍時，說明正在數哪一端的文字；不必說明時是空的
 //   remaining  離正在倒數的時間點還有多久，過了是負數
 export function countdownOf(stage, now) {
   const timing = timingOf(stage, now)
-  return { timing, message: MESSAGES[timing], remaining: countsTo(stage, now) - now }
+  return { timing, message: MESSAGES[timing], countsTo: endName(stage, timing), remaining: targetOf(stage, now) - now }
+}
+
+function endName({ minAt, maxAt }, timing) {
+  if (timing === 'check') return '距離最長時間'
+  return timing === 'waiting' && minAt !== maxAt ? '距離最短時間' : ''
 }
 
 // 正在倒數的時間點
-const countsTo = ({ minAt, maxAt }, now) => (now < minAt ? minAt : maxAt ?? minAt)
+const targetOf = ({ minAt, maxAt }, now) => (now < minAt ? minAt : maxAt ?? minAt)
 
 function timingOf({ minAt, maxAt }, now) {
   if (now < minAt) return 'waiting'
@@ -39,7 +45,7 @@ export function adjustStage(document, minutes, now) {
   const current = estimateBatch(batch, now).stages.find(({ status }) => status === 'current')
   if (!current) return document
 
-  const target = countsTo(current, now)
+  const target = targetOf(current, now)
   const adjusted = minutes > 0
     ? Math.max(target, now) + minutes * MINUTE
     : Math.max(target + minutes * MINUTE, Math.min(target, now))

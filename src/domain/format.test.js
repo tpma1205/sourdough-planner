@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  formatClock, formatCountdown, formatDateTime, formatDay, formatDuration, formatGrams, formatHours, formatOverdue,
-  formatPercent, formatSaltGrams, parseDateTime, parseHours, parseMinutes, parseNumber, parsePercent,
+  formatClock, formatCountdown, formatDateTime, formatDay, formatDuration, formatGrams, formatHours, formatMoment,
+  formatOverdue, formatPercent, formatSaltGrams, parseDateTime, parseHours, parseMinutes, parseNumber, parsePercent,
 } from './index.js'
 
 test('克數取整數', () => {
@@ -112,6 +112,13 @@ test('時刻標示今天或明天，以日期而不是 24 小時區分，過了�
   const afterMidnight = localTime(2, 1, 0, 1)
   expect(formatDay(localTime(2, 1, 9, 0), afterMidnight)).toBe('今天')
   expect(formatDay(localTime(1, 31, 23, 50), afterMidnight)).toBe('昨天')
+})
+
+test('寫在句子裡的時刻：哪一天加上幾點幾分', () => {
+  const now = localTime(1, 5, 12, 0)
+
+  expect(formatMoment(localTime(1, 6, 9, 0), now)).toBe('明天 09:00')
+  expect(formatMoment(localTime(1, 7, 14, 5), now)).toBe('1 月 7 日 14:05')
 })
 
 test('更早或更晚的時刻標示日期', () => {

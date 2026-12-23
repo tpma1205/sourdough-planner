@@ -61,6 +61,25 @@ test('冷卻只有最短時間：滿 60 分是可以切了，放再久也不算�
   expect(timingAt(cooling, at('23:00', 1))).toEqual(['ready', '可以切了'])
 })
 
+test('倒數說明正在數時間範圍的哪一端；固定時間和時間到了都不必說明', () => {
+  const countsToAt = ({ batch }, now) => currentStage(batch, now).countsTo
+
+  const bulk = completedAt(FOLDED)
+  expect(countsToAt(bulk, at('17:00'))).toBe('距離最短時間')
+  expect(countsToAt(bulk, at('17:30'))).toBe('距離最長時間')
+  expect(countsToAt(bulk, at('18:25'))).toBe('')
+
+  const autolyse = completedAt([])
+  expect(countsToAt(autolyse, at('12:30'))).toBe('')
+  expect(countsToAt(autolyse, at('13:25'))).toBe('')
+
+  const cooling = completedAt([
+    ...FOLDED, at('17:55'), at('18:20'), at('08:20', 1), at('08:40', 1), at('09:00', 1),
+  ])
+  expect(countsToAt(cooling, at('09:30', 1))).toBe('距離最短時間')
+  expect(countsToAt(cooling, at('10:00', 1))).toBe('')
+})
+
 const rangeAt = ({ batch }, now) => {
   const { minAt, maxAt } = currentStage(batch, now)
   return [minAt, maxAt]

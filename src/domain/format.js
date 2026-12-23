@@ -69,3 +69,6 @@ export function formatDay(at, now) {
   const daysAway = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000)
   return NEARBY_DAYS[daysAway] ?? `${date.getMonth() + 1} 月 ${date.getDate()} 日`
 }
+
+// 寫在句子裡的時刻，例如 明天 09:00
+export const formatMoment = (at, now) => `${formatDay(at, now)} ${formatClock(at)}`

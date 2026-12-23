@@ -21,12 +21,6 @@ const countdown = computed(() => {
   if (timing === 'due' || timing === 'ready') return null
   return timing === 'overdue' ? formatOverdue(remaining) : formatCountdown(remaining)
 })
-// 有時間範圍的階段要說明正在數哪一端
-const countsTo = computed(() => {
-  const { timing, minAt, maxAt } = stage.value
-  if (timing === 'check') return '距離最長時間'
-  return timing === 'waiting' && minAt !== maxAt ? '距離最短時間' : ''
-})
 const temperature = computed(() => {
   const { min, max } = stage.value.temperature
   return min === max ? min : `${min}–${max}`
@@ -57,7 +51,7 @@ async function confirmAbandon() {
       <div class="countdown">
         <p id="countdown-label" class="label">
           <span class="message" :class="{ big: countdown === null }" role="status">{{ stage.message }}</span>
-          <span v-if="countsTo">{{ countsTo }}</span>
+          <span v-if="stage.countsTo">{{ stage.countsTo }}</span>
         </p>
         <p
           v-if="countdown !== null"

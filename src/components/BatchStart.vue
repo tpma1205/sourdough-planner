@@ -2,8 +2,8 @@
 // 沒有批次時：選配方，再選現在開始或指定出爐時間
 import { computed, ref, watch } from 'vue'
 import {
-  calculateRecipe, defaultTarget, estimateBatch, formatClock, formatDateTime, formatDay, formatGrams, listIngredients,
-  parseDateTime, startTimes,
+  calculateRecipe, defaultTarget, estimateBatch, formatClock, formatDateTime, formatDay, formatGrams, formatMoment,
+  listIngredients, parseDateTime, startTimes,
 } from '../domain/index.js'
 import { useUnsaved } from '../composables/useUnsaved.js'
 import ActionButton from './ActionButton.vue'
@@ -49,7 +49,6 @@ const readout = computed(() => {
     ? { label: '來得及的最快出爐時間', at: times.value.soonestTarget }
     : { label: '建議開工時間', at: times.value.suggestedAt }
 })
-const dayAndClock = (at) => `${formatDay(at, props.now)} ${formatClock(at)}`
 </script>
 
 <template>
@@ -80,10 +79,10 @@ const dayAndClock = (at) => `${formatDay(at, props.now)} ${formatClock(at)}`
       <p v-else class="summary">填好目標出爐時間，就會算出幾點開工。</p>
 
       <template v-if="mode === 'target' && times">
-        <p v-if="tooLate" class="mark">已過最晚開工時間 {{ dayAndClock(times.latestAt) }}</p>
+        <p v-if="tooLate" class="mark">已過最晚開工時間 {{ formatMoment(times.latestAt, now) }}</p>
         <template v-else>
-          <p v-if="times.status === 'pastSuggested'" class="mark">已過建議開工時間，仍可準時出爐</p>
-          <p class="summary">最早 {{ dayAndClock(times.earliestAt) }}，最晚 {{ dayAndClock(times.latestAt) }}</p>
+          <p v-if="times.message" class="mark">{{ times.message }}</p>
+          <p class="summary">最早 {{ formatMoment(times.earliestAt, now) }}，最晚 {{ formatMoment(times.latestAt, now) }}</p>
         </template>
       </template>
     </template>
@@ -95,7 +94,7 @@ const dayAndClock = (at) => `${formatDay(at, props.now)} ${formatClock(at)}`
     <template v-else>
       <div>
         <ActionButton :disabled="!times || tooLate" @click="emit('schedule', recipe.id, targetAt)">排定</ActionButton>
-        <p v-if="tooLate" class="note hint">來不及在目標時間出爐。目標出爐時間改成{{ dayAndClock(times.soonestTarget) }} 或更晚，就能排定。</p>
+        <p v-if="tooLate" class="note hint">來不及在目標時間出爐。目標出爐時間改成{{ formatMoment(times.soonestTarget, now) }} 或更晚，就能排定。</p>
         <p v-else class="note hint">排定後不會自己開工，按下「開始」才算。</p>
       </div>
       <section>

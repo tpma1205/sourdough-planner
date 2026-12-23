@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { MINUTE, adjustStage, completeStage, estimateBatch, initialDocument, sampleRecipe, startBatch } from './index.js'
+import { MINUTE, adjustStage, completeStage, estimateBatch, initialDocument, sampleRecipe, startBatch, undoStage } from './index.js'
 import { at } from './testing.js'
 
 const HOUR = 60 * MINUTE
@@ -253,4 +253,16 @@ test('每個階段標明已完成、進行中或未到；還沒開工和冷卻�
   ])
   expect(statuses({ recipe: sampleRecipe() })).toEqual(Array(12).fill('upcoming'))
   expect(statuses(completedAt(Array(12).fill(at('13:25'))).batch)).toEqual(Array(12).fill('done'))
+})
+
+test('開蓋烤完成才算已經出爐，復原後又不算', () => {
+  const { batch } = completedAt([
+    at('13:25'), at('13:55'), at('14:25'), at('14:55'), at('15:25'), at('15:55'),
+    at('17:55'), at('18:20'), at('08:20', 1), at('08:40', 1),
+  ])
+  const baked = completeStage({ batch }, at('09:05', 1))
+
+  expect(estimateBatch(batch, at('09:00', 1)).isBaked).toBe(false)
+  expect(estimateBatch(baked.batch, at('09:05', 1)).isBaked).toBe(true)
+  expect(estimateBatch(undoStage(baked).batch, at('09:05', 1)).isBaked).toBe(false)
 })

@@ -1,7 +1,7 @@
 <script setup>
 // 待開工：倒數到建議開工時間，過了改為倒數到最晚開工時間，再過就顯示現在開工最快幾點出爐
 import { computed } from 'vue'
-import { formatClock, formatCountdown, formatDay, startTimes } from '../domain/index.js'
+import { formatClock, formatCountdown, formatDay, formatMoment, startTimes } from '../domain/index.js'
 import ActionButton from './ActionButton.vue'
 import ReadoutLayout from './ReadoutLayout.vue'
 import StartIngredients from './StartIngredients.vue'
@@ -13,19 +13,15 @@ const props = defineProps({
 const emit = defineEmits(['start', 'cancel'])
 
 const times = computed(() => startTimes(props.batch, props.now))
-const dayAndClock = (at) => `${formatDay(at, props.now)} ${formatClock(at)}`
 
 const readout = computed(() => {
   const { status, untilSuggested, untilLatest, bakedAt } = times.value
-  if (status === 'onTime') return { label: '離建議開工還有', text: formatCountdown(untilSuggested) }
-  if (status === 'pastSuggested') {
-    return { label: '離最晚開工還有', text: formatCountdown(untilLatest), mark: '已過建議開工時間，仍可準時出爐' }
+  if (status === 'tooLate') {
+    return { label: `現在開工，最快出爐時間 ${formatDay(bakedAt, props.now)}`, text: formatClock(bakedAt) }
   }
-  return {
-    label: `現在開工，最快出爐時間 ${formatDay(bakedAt, props.now)}`,
-    text: formatClock(bakedAt),
-    mark: '已過最晚開工時間，來不及準時出爐',
-  }
+  return status === 'pastSuggested'
+    ? { label: '離最晚開工還有', text: formatCountdown(untilLatest) }
+    : { label: '離建議開工還有', text: formatCountdown(untilSuggested) }
 })
 const rows = computed(() => [
   ['最早開工', times.value.earliestAt],
@@ -49,13 +45,13 @@ const rows = computed(() => [
           {{ readout.text }}
         </p>
       </div>
-      <p v-if="readout.mark" class="mark">{{ readout.mark }}</p>
-      <p class="fact">建議 {{ dayAndClock(times.suggestedAt) }} 開工</p>
+      <p v-if="times.message" class="mark">{{ times.message }}</p>
+      <p class="fact">建議 {{ formatMoment(times.suggestedAt, now) }} 開工</p>
     </template>
 
     <StartIngredients :recipe="batch.recipe">
-      <p v-if="times.bakedAt < times.targetAt" class="early">
-        還沒到最早開工時間，現在開工會提早到{{ dayAndClock(times.bakedAt) }} 出爐。
+      <p v-if="times.status === 'tooEarly'" class="early">
+        還沒到最早開工時間，現在開工會提早到{{ formatMoment(times.bakedAt, now) }} 出爐。
       </p>
       <ActionButton @click="emit('start')">開始</ActionButton>
     </StartIngredients>

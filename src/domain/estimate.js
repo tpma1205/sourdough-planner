@@ -8,6 +8,7 @@ export const NO_ADJUSTMENT = { min: 0, max: 0 }
 // 排程的唯一入口。batch 的形狀見 batch.js；還沒開工（startedAt 是 null 或沒有）時以 now 開工估算，
 // 這時只需要 recipe，想維持指定的出爐時間就加上 targetAt。
 //   bakedAt   預估出爐時間，出爐後是實際時刻
+//   isBaked   已經出爐，也就是開蓋烤已完成
 //   targetAt  目標出爐時間；批次沒有存時，是開工那一刻按下現在開始的目標
 //   stages    每個階段，除了階段本身的名稱、動作等，還有
 //     status         done 已完成；current 目前階段；upcoming 未到
@@ -18,10 +19,11 @@ export const NO_ADJUSTMENT = { min: 0, max: 0 }
 export function estimateBatch(batch, now) {
   const targetAt = batch.targetAt ?? bakedAtOf(timetable({ recipe: batch.recipe }, batch.startedAt ?? now))
   const stages = timetable({ ...batch, targetAt }, now)
-  return { stages, bakedAt: bakedAtOf(stages), targetAt }
+  return { stages, bakedAt: bakedAtOf(stages), isBaked: lastBake(stages).status === 'done', targetAt }
 }
 
-const bakedAtOf = (stages) => stages.find(({ key }) => key === 'openBake').at
+const lastBake = (stages) => stages.find(({ key }) => key === 'openBake')
+const bakedAtOf = (stages) => lastBake(stages).at
 
 function timetable({ recipe, targetAt = null, startedAt = null, completions = [], adjustment = NO_ADJUSTMENT }, now) {
   const flow = stagesOf(recipe)

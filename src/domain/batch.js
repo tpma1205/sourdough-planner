@@ -65,7 +65,7 @@ export function batchStatus(batch) {
 
 // 目前階段，待開工和待收尾時是 null。除了 estimateBatch() 每個階段都有的內容，還有
 //   ingredient   動作需要的材料和克數，不需要時是 null
-//   timing、message、remaining    倒數的狀態、文字和剩下的時間，見 countdownOf()
+//   timing、message、countsTo、remaining  倒數的狀態、文字和剩下的時間，見 countdownOf()
 //   bulkElapsed  基礎發酵已經過多久，不在基礎發酵期間是 null
 export function currentStage(batch, now) {
   const current = estimateBatch(batch, now).stages.find(({ status }) => status === 'current')
