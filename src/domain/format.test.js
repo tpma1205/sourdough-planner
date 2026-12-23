@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  formatClock, formatCountdown, formatDateTime, formatDay, formatDuration, formatGrams, formatHours, formatPercent,
-  formatSaltGrams, parseDateTime, parseHours, parseMinutes, parseNumber, parsePercent,
+  formatClock, formatCountdown, formatDateTime, formatDay, formatDuration, formatGrams, formatHours, formatOverdue,
+  formatPercent, formatSaltGrams, parseDateTime, parseHours, parseMinutes, parseNumber, parsePercent,
 } from './index.js'
 
 test('克數取整數', () => {
@@ -69,6 +69,13 @@ test('倒數不足 1 秒算 1 秒，時間到了才顯示 0:00，之後停在 0:
   expect(formatCountdown(200)).toBe('0:01')
   expect(formatCountdown(0)).toBe('0:00')
   expect(formatCountdown(-90_000)).toBe('0:00')
+})
+
+test('已超過多久從剩下的時間取得，往上數到秒，不足 1 秒不計', () => {
+  expect(formatOverdue(-60_000)).toBe('1:00')
+  expect(formatOverdue(-60_999)).toBe('1:00')
+  expect(formatOverdue(-(12 * 60_000 + 5_000))).toBe('12:05')
+  expect(formatOverdue(-(3600_000 + 5 * 60_000 + 9_000))).toBe('1:05:09')
 })
 
 test('經過的時間以小時和分表示，不足 1 分不計', () => {

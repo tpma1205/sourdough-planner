@@ -1,0 +1,157 @@
+import { expect, test } from 'vitest'
+import {
+  adjustStage, completeStage, currentStage, estimateBatch, initialDocument, sampleRecipe, startBatch,
+} from './index.js'
+
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+
+// '12:25' → 開工當天的時刻；第二個參數是過了幾天
+const at = (clock, days = 0) => {
+  const [hours, minutes] = clock.split(':').map(Number)
+  return Date.UTC(2026, 0, 5 + days, hours, minutes)
+}
+
+// 用範例配方 12:25 開工，再依序在這些時刻按完成；stages 是改過的流程設定
+const completedAt = (times, stages = {}) => times.reduce(
+  completeStage,
+  startBatch({ ...initialDocument(), recipes: [{ ...sampleRecipe(), stages }] }, 'sample', at('12:25')),
+)
+
+const timingAt = ({ batch }, now) => {
+  const { timing, message } = currentStage(batch, now)
+  return [timing, message]
+}
+
+test('固定時間的階段：等待中，時間到是該結束，滿 1 分鐘起是已超過', () => {
+  const autolyse = completedAt([]) // 12:25–13:25
+
+  expect(timingAt(autolyse, at('12:25'))).toEqual(['waiting', '等待中'])
+  expect(timingAt(autolyse, at('13:25') - 1)).toEqual(['waiting', '等待中'])
+  expect(timingAt(autolyse, at('13:25'))).toEqual(['due', '該結束了'])
+  expect(timingAt(autolyse, at('13:26') - 1)).toEqual(['due', '該結束了'])
+  expect(timingAt(autolyse, at('13:26'))).toEqual(['overdue', '該結束了，已超過'])
+})
+
+const remainingAt = ({ batch }, now) => currentStage(batch, now).remaining
+
+// 照計畫做到最後一次折疊，下一個是基礎發酵收尾 17:25–18:25
+const FOLDED = [at('13:25'), at('13:55'), at('14:25'), at('14:55'), at('15:25'), at('15:55')]
+
+test('有時間範圍的階段：先倒數到最短時間，可以檢查後倒數到最長時間，再來是該結束和已超過', () => {
+  const bulk = completedAt(FOLDED)
+
+  expect(timingAt(bulk, at('17:25') - 1)).toEqual(['waiting', '等待中'])
+  expect(remainingAt(bulk, at('17:20'))).toBe(5 * MINUTE)
+
+  expect(timingAt(bulk, at('17:25'))).toEqual(['check', '可以檢查了'])
+  expect(remainingAt(bulk, at('17:25'))).toBe(60 * MINUTE)
+  expect(timingAt(bulk, at('18:25') - 1)).toEqual(['check', '可以檢查了'])
+  expect(remainingAt(bulk, at('18:20'))).toBe(5 * MINUTE)
+
+  expect(timingAt(bulk, at('18:25'))).toEqual(['due', '該結束了'])
+  expect(timingAt(bulk, at('18:26') - 1)).toEqual(['due', '該結束了'])
+  expect(timingAt(bulk, at('18:26'))).toEqual(['overdue', '該結束了，已超過'])
+  expect(remainingAt(bulk, at('18:37'))).toBe(-12 * MINUTE)
+})
+
+test('冷卻只有最短時間：滿 60 分是可以切了，放再久也不算超時', () => {
+  const cooling = completedAt([ // 隔天 09:00 出爐
+    ...FOLDED, at('17:55'), at('18:20'), at('08:20', 1), at('08:40', 1), at('09:00', 1),
+  ])
+
+  expect(timingAt(cooling, at('10:00', 1) - 1)).toEqual(['waiting', '等待中'])
+  expect(remainingAt(cooling, at('09:45', 1))).toBe(15 * MINUTE)
+  expect(timingAt(cooling, at('10:00', 1))).toEqual(['ready', '可以切了'])
+  expect(timingAt(cooling, at('10:01', 1))).toEqual(['ready', '可以切了'])
+  expect(timingAt(cooling, at('23:00', 1))).toEqual(['ready', '可以切了'])
+})
+
+const rangeAt = ({ batch }, now) => {
+  const { minAt, maxAt } = currentStage(batch, now)
+  return [minAt, maxAt]
+}
+
+test('加 5 分鐘：正在倒數的時間點往後，時間範圍整段平移，可以連續加', () => {
+  const autolyse = adjustStage(completedAt([]), 5, at('12:45'))
+  expect(remainingAt(autolyse, at('12:45'))).toBe(45 * MINUTE)
+  expect(remainingAt(adjustStage(autolyse, 5, at('12:46')), at('12:46'))).toBe(49 * MINUTE)
+
+  const bulk = adjustStage(completedAt(FOLDED), 5, at('17:00'))
+  expect(rangeAt(bulk, at('17:00'))).toEqual([at('17:30'), at('18:30')])
+})
+
+test('可以檢查之後加 5 分鐘：最長時間往後，最短時間跟著平移，還沒到就重新等待', () => {
+  const bulk = completedAt(FOLDED) // 17:25–18:25
+
+  const later = adjustStage(bulk, 5, at('17:40'))
+  expect(rangeAt(later, at('17:40'))).toEqual([at('17:30'), at('18:30')])
+  expect(timingAt(later, at('17:40'))[0]).toBe('check')
+  expect(remainingAt(later, at('17:40'))).toBe(50 * MINUTE)
+
+  const again = adjustStage(bulk, 5, at('17:27'))
+  expect(timingAt(again, at('17:27'))[0]).toBe('waiting')
+  expect(remainingAt(again, at('17:27'))).toBe(3 * MINUTE)
+})
+
+test('時間已經到了再加 5 分鐘：從現在起算 5 分鐘，後面的預估跟著變', () => {
+  // 固定時間，該結束的那一刻、已超過 12 分
+  for (const now of [at('13:25'), at('13:37')]) {
+    const autolyse = adjustStage(completedAt([]), 5, now)
+    expect(timingAt(autolyse, now)[0]).toBe('waiting')
+    expect(remainingAt(autolyse, now)).toBe(5 * MINUTE)
+  }
+  const { stages } = estimateBatch(adjustStage(completedAt([]), 5, at('13:37')).batch, at('13:37'))
+  expect(stages[0].at).toBe(at('13:42'))
+  expect(stages[1].at).toBe(at('14:12'))
+
+  // 有時間範圍，最長時間 18:25 已過 20 分
+  const bulk = adjustStage(completedAt(FOLDED), 5, at('18:45'))
+  expect(rangeAt(bulk, at('18:45'))).toEqual([at('17:50'), at('18:50')])
+  expect(timingAt(bulk, at('18:45'))[0]).toBe('check')
+  expect(remainingAt(bulk, at('18:45'))).toBe(5 * MINUTE)
+
+  // 冷卻滿 60 分後
+  const cooling = completedAt([...FOLDED, at('17:55'), at('18:20'), at('08:20', 1), at('08:40', 1), at('09:00', 1)])
+  const longer = adjustStage(cooling, 5, at('10:30', 1))
+  expect(timingAt(longer, at('10:30', 1))[0]).toBe('waiting')
+  expect(remainingAt(longer, at('10:30', 1))).toBe(5 * MINUTE)
+})
+
+test('減 5 分鐘：正在倒數的時間點提前，時間範圍整段平移，後面的預估跟著變', () => {
+  const autolyse = adjustStage(completedAt([]), -5, at('12:45'))
+  expect(remainingAt(autolyse, at('12:45'))).toBe(35 * MINUTE)
+  expect(estimateBatch(autolyse.batch, at('12:45')).stages[1].at).toBe(at('13:50'))
+
+  const bulk = adjustStage(completedAt(FOLDED), -5, at('17:00'))
+  expect(rangeAt(bulk, at('17:00'))).toEqual([at('17:20'), at('18:20')])
+
+  const checking = adjustStage(completedAt(FOLDED), -5, at('17:40'))
+  expect(rangeAt(checking, at('17:40'))).toEqual([at('17:20'), at('18:20')])
+})
+
+test('減 5 分鐘最多減到現在，時間已經到了就不能再減', () => {
+  // 剩 3 分鐘、剛好剩 5 分鐘
+  for (const now of [at('13:22'), at('13:20')]) {
+    const autolyse = adjustStage(completedAt([]), -5, now)
+    expect(timingAt(autolyse, now)[0]).toBe('due')
+    expect(remainingAt(autolyse, now)).toBe(0)
+  }
+
+  // 有時間範圍：最短時間提前到現在，最長時間平移同樣的 3 分鐘
+  const bulk = adjustStage(completedAt(FOLDED), -5, at('17:22'))
+  expect(rangeAt(bulk, at('17:22'))).toEqual([at('17:22'), at('18:22')])
+  expect(timingAt(bulk, at('17:22'))[0]).toBe('check')
+  expect(timingAt(adjustStage(completedAt(FOLDED), -5, at('18:22')), at('18:22'))[0]).toBe('due')
+
+  const late = completedAt([])
+  expect(adjustStage(late, -5, at('13:25'))).toEqual(late)
+  expect(adjustStage(late, -5, at('13:37'))).toEqual(late)
+})
+
+test('冷卻完成後沒有倒數，加減都不變', () => {
+  const finishing = completedAt(Array(12).fill(at('13:25')))
+
+  expect(adjustStage(finishing, 5, at('14:00'))).toEqual(finishing)
+  expect(adjustStage(finishing, -5, at('14:00'))).toEqual(finishing)
+})

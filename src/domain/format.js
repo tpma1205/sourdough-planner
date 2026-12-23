@@ -26,8 +26,12 @@ export const formatHours = (minutes) => rounded(minutes / 60, 2)
 const twoDigits = (value) => String(value).padStart(2, '0')
 
 // 倒數，例如 5:09、1:05:09。不足 1 秒算 1 秒，所以時間真的到了才是 0:00；過了停在 0:00
-export function formatCountdown(remaining) {
-  const total = Math.max(0, Math.ceil(remaining / 1000))
+export const formatCountdown = (remaining) => clockOf(Math.max(0, Math.ceil(remaining / 1000)))
+
+// 已超過多久，格式和倒數相同。傳入的是倒數剩下的時間，過了是負數；不足 1 秒不計
+export const formatOverdue = (remaining) => clockOf(Math.floor(-remaining / 1000))
+
+function clockOf(total) {
   const hours = Math.floor(total / 3600)
   const minutes = Math.floor(total / 60) % 60
   const clock = hours ? `${hours}:${twoDigits(minutes)}` : String(minutes)

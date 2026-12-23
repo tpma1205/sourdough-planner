@@ -40,6 +40,7 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - 批次只存配方副本、時刻和調整量，形狀寫在 `src/domain/batch.js` 開頭；倒數與預估一律現算，不存回去。時刻和時間長度是毫秒，流程設定的時間是分鐘。
 - 每個階段的時刻和出爐時間一律向 `estimateBatch(batch, now)` 要（`src/domain/estimate.js`），還沒開工的批次也可以。目標出爐時間讀它回傳的 `targetAt`，不直接讀 `batch.targetAt`，舊批次沒有存。
 - 待開工的批次 `startedAt` 是 `null`，也佔用唯一的批次位置；最早、建議、最晚開工時間和離開工還有多久一律向 `startTimes(batch, now)` 要（`src/domain/startTimes.js`）。批次用的是按下開始當下的配方，所以待開工時 `saveRecipe` 會連同批次的配方副本一起更新，修改配方都要經過它。
+- 目前階段的調整量只用 `adjustStage` 改（`src/domain/countdown.js`），它負責「最多減到現在」和「超時後從現在起算」。倒數的狀態和文字讀 `currentStage` 的 `timing`、`message`，畫面不自己判斷。
 - 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`；配方只存改過的部分（`recipe.stages`），編輯中的草稿則是完整的設定。
 
 ## 測試

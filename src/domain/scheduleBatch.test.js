@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  batchStatus, completeStage, currentStage, endBatch, estimateBatch, initialDocument, removeRecipe, sampleRecipe,
-  saveRecipe, scheduleBatch, startBatch, startScheduledBatch, startTimes,
+  adjustStage, batchStatus, completeStage, currentStage, endBatch, estimateBatch, initialDocument, removeRecipe,
+  sampleRecipe, saveRecipe, scheduleBatch, startBatch, startScheduledBatch, startTimes, undoStage,
 } from './index.js'
 
 // '12:25' → 出爐前一天的時刻；第二個參數是過了幾天
@@ -108,9 +108,11 @@ test('改過流程設定：提早或延後開工，用配方自己的冷藏範�
   expect(estimateWhenStarted(at('19:00'), document)).toMatchObject({ bakedAt: at('09:20', 1), targetAt: at('09:00', 1) })
 })
 
-test('待開工時按完成不會前進；已經開工時再按開始，開工時刻不變', () => {
+test('待開工時完成、加減和復原都沒有作用；已經開工時再按開始，開工時刻不變', () => {
   const waiting = scheduled()
   expect(completeStage(waiting, at('12:25'))).toEqual(waiting)
+  expect(adjustStage(waiting, 5, at('12:25'))).toEqual(waiting)
+  expect(undoStage(waiting)).toEqual(waiting)
 
   const running = completeStage(startScheduledBatch(waiting, at('12:25')), at('13:25'))
   expect(startScheduledBatch(running, at('13:26'))).toEqual(running)
