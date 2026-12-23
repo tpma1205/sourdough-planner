@@ -1,7 +1,7 @@
 // 倒推：由目標出爐時間算出幾點開工。
 import { estimateBatch } from './estimate.js'
+import { MINUTE } from './time.js'
 
-const MINUTE = 60_000
 const TARGET_STEP = 5 * MINUTE // 建議的目標出爐時間取到 5 分鐘，也至少留 5 分鐘讓人填好再排定
 
 // batch 只需要 recipe 和 targetAt，所以排定前和待開工時都能用。

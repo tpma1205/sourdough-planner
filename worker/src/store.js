@@ -1,12 +1,11 @@
 import { DurableObject } from 'cloudflare:workers'
 import { createHash, randomBytes } from 'node:crypto'
-import { commitDocument } from '../../src/domain/index.js'
+import { MINUTE, commitDocument } from '../../src/domain/index.js'
 import { hashPassword, verifyPassword } from './password.js'
 
 const MIN_PASSWORD_LENGTH = 8
 const MAX_FAILURES = 5
 const LOCK_MINUTES = 15 // 輸錯的次數也只記這麼久，從最後一次起算
-const MINUTE = 60_000
 
 const NO_ATTEMPTS = { failures: 0, expiresAt: 0 }
 

@@ -10,30 +10,19 @@ import { NO_ADJUSTMENT, estimateBatch } from './estimate.js'
 import { formatDuration } from './format.js'
 import { listIngredients } from './ingredients.js'
 import { stagesOf, withStageSettings } from './stages.js'
-import { startTimes } from './startTimes.js'
+import { MINUTE } from './time.js'
 
-const copyForBatch = ({ recipes }, recipeId) => withStageSettings(recipes.find(({ id }) => id === recipeId))
+// 用配方現在的內容建立批次，還沒開工，也還沒有目標出爐時間
+export function newBatch({ recipes }, recipeId) {
+  const recipe = withStageSettings(recipes.find(({ id }) => id === recipeId))
+  return { recipe, targetAt: null, startedAt: null, completions: [], adjustment: NO_ADJUSTMENT }
+}
 
 // 同時最多一個批次，已經有批次時資料文件不變
 export function startBatch(document, recipeId, now) {
   if (document.batch) return document
-  const recipe = copyForBatch(document, recipeId)
-  const batch = { recipe, targetAt: null, startedAt: now, completions: [], adjustment: NO_ADJUSTMENT }
+  const batch = { ...newBatch(document, recipeId), startedAt: now }
   return { ...document, batch: { ...batch, targetAt: estimateBatch(batch, now).targetAt } }
-}
-
-// 指定目標出爐時間，排定後待開工。已過最晚開工時間就不能排定，資料文件不變
-export function scheduleBatch(document, recipeId, targetAt, now) {
-  if (document.batch) return document
-  const recipe = copyForBatch(document, recipeId)
-  if (startTimes({ recipe, targetAt }, now).status === 'tooLate') return document
-  return { ...document, batch: { recipe, targetAt, startedAt: null, completions: [], adjustment: NO_ADJUSTMENT } }
-}
-
-// 待開工的批次在按下開始的那一刻開工，目標出爐時間不變。已經開工就不變
-export function startScheduledBatch(document, now) {
-  if (batchStatus(document.batch) !== 'waiting') return document
-  return { ...document, batch: { ...document.batch, startedAt: now } }
 }
 
 // 完成目前階段。待開工和待收尾時沒有目前階段，資料文件不變
@@ -52,7 +41,7 @@ export function undoStage(document) {
   return { ...document, batch: { ...batch, completions: batch.completions.slice(0, -1), adjustment } }
 }
 
-const ASK_AFTER = 5 * 60_000
+const ASK_AFTER = 5 * MINUTE
 
 // 復原會弄丟上一次完成的時刻，之後再按完成就從新的時刻算起。剛按錯時沒有差別；
 // 目前階段已經過 5 分鐘以上才需要先問，這時回傳要說明的內容，不必問時是 null

@@ -1,10 +1,9 @@
 import { expect, test } from 'vitest'
 import {
-  adjustStage, applyChanges, commitDocument, completeStage, currentStage, endBatch, initialDocument, onSeenBatch,
+  MINUTE, adjustStage, applyChanges, commitDocument, completeStage, currentStage, endBatch, initialDocument, onSeenBatch,
   onSeenStage, startBatch, undoStage, undoTarget,
 } from './index.js'
 
-const MINUTE = 60_000
 const START = 1_800_000_000_000
 
 const running = () => commitDocument(null, startBatch(initialDocument(), 'sample', START)).document

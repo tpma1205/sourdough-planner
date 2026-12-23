@@ -1,8 +1,7 @@
 // 倒數：目前階段正在等哪個時間點，等到了要說什麼，以及加減 5 分鐘。
 
 import { estimateBatch } from './estimate.js'
-
-const MINUTE = 60_000
+import { MINUTE } from './time.js'
 
 // 倒數的狀態
 const MESSAGES = {

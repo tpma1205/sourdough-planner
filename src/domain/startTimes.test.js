@@ -1,11 +1,6 @@
 import { expect, test } from 'vitest'
 import { defaultTarget, sampleRecipe, startTimes } from './index.js'
-
-// '12:25' → 出爐前一天的時刻；第二個參數是過了幾天
-const at = (clock, days = 0) => {
-  const [hours, minutes] = clock.split(':').map(Number)
-  return Date.UTC(2026, 0, 5 + days, hours, minutes)
-}
+import { at } from './testing.js'
 
 const recipeWith = (stages) => ({ ...sampleRecipe(), stages })
 

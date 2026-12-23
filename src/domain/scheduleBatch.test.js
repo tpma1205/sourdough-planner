@@ -1,14 +1,9 @@
 import { expect, test } from 'vitest'
 import {
-  adjustStage, batchStatus, completeStage, currentStage, endBatch, estimateBatch, initialDocument, removeRecipe,
+  MINUTE, adjustStage, batchStatus, completeStage, currentStage, endBatch, estimateBatch, initialDocument, removeRecipe,
   sampleRecipe, saveRecipe, scheduleBatch, stageSettings, startBatch, startScheduledBatch, startTimes, undoStage,
 } from './index.js'
-
-// '12:25' → 出爐前一天的時刻；第二個參數是過了幾天
-const at = (clock, days = 0) => {
-  const [hours, minutes] = clock.split(':').map(Number)
-  return Date.UTC(2026, 0, 5 + days, hours, minutes)
-}
+import { at } from './testing.js'
 
 const documentWith = (stages) => ({ ...initialDocument(), recipes: [{ ...sampleRecipe(), stages }] })
 
@@ -26,7 +21,6 @@ test('排定後是待開工：還沒有目前階段，不會自己開工', () =>
 
 test('待開工時倒數離建議開工和最晚開工還有多久，過了是負數', () => {
   const { batch } = scheduled()
-  const MINUTE = 60_000
 
   expect(startTimes(batch, at('08:00'))).toMatchObject({
     untilSuggested: 265 * MINUTE, untilLatest: 385 * MINUTE, targetAt: at('09:00', 1),

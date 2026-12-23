@@ -1,7 +1,6 @@
 // 預估：由批次加上「現在」排出整張時間表，後面的時刻依實際進度重算，不保存結果。
 import { stagesOf } from './stages.js'
-
-const MINUTE = 60_000
+import { MINUTE } from './time.js'
 
 // 調整量：最短和最長時間各往後移多久，提前是負的。見 countdown.js 的 adjustStage()
 export const NO_ADJUSTMENT = { min: 0, max: 0 }

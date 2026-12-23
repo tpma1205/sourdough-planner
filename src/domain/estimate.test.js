@@ -1,14 +1,8 @@
 import { expect, test } from 'vitest'
-import { adjustStage, completeStage, estimateBatch, initialDocument, sampleRecipe, startBatch } from './index.js'
+import { MINUTE, adjustStage, completeStage, estimateBatch, initialDocument, sampleRecipe, startBatch } from './index.js'
+import { at } from './testing.js'
 
-const MINUTE = 60_000
 const HOUR = 60 * MINUTE
-
-// '12:25' → 開工當天的時刻；第二個參數是過了幾天
-const at = (clock, days = 0) => {
-  const [hours, minutes] = clock.split(':').map(Number)
-  return Date.UTC(2026, 0, 5 + days, hours, minutes)
-}
 
 // 用範例配方現在開始，stages 是改過的流程設定
 const started = (now = at('12:25'), stages = {}) =>

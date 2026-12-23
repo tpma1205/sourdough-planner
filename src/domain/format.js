@@ -1,5 +1,6 @@
 // 顯示用的取位規則：克數取整數，鹽和百分比取一位小數（整數時不補 .0）。
 // 重量和百分比回傳不含單位的字串，單位由畫面加上；算不出來時（例如欄位還空著）是 —。時間長度以毫秒傳入。
+import { MINUTE } from './time.js'
 
 const rounded = (value, digits) => (Number.isFinite(value) ? String(Number(value.toFixed(digits))) : '—')
 
@@ -40,7 +41,7 @@ function clockOf(total) {
 
 // 已經過的時間，例如 35 分、2 小時 35 分。不足 1 分不計
 export function formatDuration(elapsed) {
-  const total = Math.floor(elapsed / 60_000)
+  const total = Math.floor(elapsed / MINUTE)
   const hours = Math.floor(total / 60)
   const minutes = total % 60
   if (!hours) return `${minutes} 分`

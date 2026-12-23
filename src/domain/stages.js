@@ -1,7 +1,6 @@
 // 階段：流程固定，不能新增、刪除或調換，每份配方只能改時間、溫度和折疊次數。
 import { formatDuration } from './format.js'
-
-const MINUTE = 60_000
+import { MINUTE } from './time.js'
 
 // 規格的預設流程，時間是分鐘、溫度是 °C。
 //   minutes                          固定時間

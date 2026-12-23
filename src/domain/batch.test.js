@@ -1,16 +1,9 @@
 import { expect, test } from 'vitest'
 import {
-  adjustStage, batchStatus, completeStage, currentStage, endBatch, initialDocument, removeRecipe, sampleRecipe,
+  MINUTE, adjustStage, batchStatus, completeStage, currentStage, endBatch, initialDocument, removeRecipe, sampleRecipe,
   saveRecipe, startBatch, undoStage, undoWarning,
 } from './index.js'
-
-const MINUTE = 60_000
-
-// '12:25' → 開工當天的時刻；第二個參數是過了幾天
-const at = (clock, days = 0) => {
-  const [hours, minutes] = clock.split(':').map(Number)
-  return Date.UTC(2026, 0, 5 + days, hours, minutes)
-}
+import { at } from './testing.js'
 
 const started = (now = at('12:25'), document = initialDocument()) => startBatch(document, 'sample', now)
 
