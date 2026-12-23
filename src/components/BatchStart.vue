@@ -20,13 +20,13 @@ const emit = defineEmits(['start', 'schedule']) // schedule 帶著配方 id 和�
 
 const MODES = { now: '現在開始', target: '指定出爐時間' }
 
-const selectedId = ref(props.recipes[0]?.id)
-// 選好的配方可能在別處刪掉，這時改用第一份
-const recipe = computed(() => props.recipes.find(({ id }) => id === selectedId.value) ?? props.recipes[0])
+const chosenId = ref(null) // 沒選過時是第一份；選好的可能在別處刪掉，這時也改用第一份
+const recipe = computed(() => props.recipes.find(({ id }) => id === chosenId.value) ?? props.recipes[0])
 const doughWeight = computed(() => formatGrams(calculateRecipe(recipe.value).doughWeight))
 
 const mode = ref('now')
-useUnsaved(() => mode.value === 'target') // 還沒排定的目標出爐時間
+// 選好的配方和還沒排定的目標出爐時間
+useUnsaved(() => recipe.value !== props.recipes[0] || mode.value === 'target')
 const typedTarget = ref('')
 watch(mode, () => {
   if (!typedTarget.value) typedTarget.value = formatDateTime(defaultTarget(recipe.value, props.now))
@@ -60,7 +60,7 @@ const dayAndClock = (at) => `${formatDay(at, props.now)} ${formatClock(at)}`
       <h1>開始批次</h1>
       <label class="field">
         配方
-        <select :value="recipe.id" @change="selectedId = $event.target.value">
+        <select :value="recipe.id" @change="chosenId = $event.target.value">
           <option v-for="{ id, name } in recipes" :key="id" :value="id">{{ name }}</option>
         </select>
       </label>
