@@ -32,12 +32,12 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 **網頁快取 `src/pwa/`** 讓網頁離線也能開啟：`sw.js` 是 service worker，`plugin.js` 在建置時填入檔案清單和版本，`register.js` 讓開著的網頁換到新版。
 
 - 只處理網頁自己的檔案，資料服務的請求不能經過它，也不能存進快取。
-- 開啟網頁時，它的每一次等待都要有短的期限，到期就用快取。新版的檔案湊齊了才換，不會新舊混用。
+- 開啟網頁時，它的每一次等待都要有短的期限，到期就用快取。快取自己太慢時，和網路一起等，不能只剩網路：離線時快取是唯一的來源。新版的檔案湊齊了才換，不會新舊混用。
 - 換新版會重新載入網頁。元件裡有還沒存的輸入時，用 `useUnsaved(check)` 登記（`confirmLeave` 已經包含），會等存好或離開後再換。
 - 只有建置出來的正式版才有。檢查離線或換版時用正式版；其他瀏覽器檢查用 Playwright 的 `serviceWorkers: 'block'`，免得看到舊的檔案。
 - `public/` 的檔案都會存進快取，不要放子資料夾。圖示的原稿是 `icon.svg`，改了要用瀏覽器重新截成 `apple-touch-icon.png`（180）、`icon-192.png` 和 `icon-512.png`，不留透明，也不切圓角。
 
-**資料服務 `worker/`** 獨立安裝、測試和部署。`src/index.js` 是 HTTP 介面，規則在 `src/store.js`；寫入規則直接用領域核心的 `commitDocument`。網址是公開的，任何人都能送請求來：新增操作時放進 `loginRoutes`（要登入，沒帶憑證就不動用 `Store`）或 `openRoutes`，內容一律由 `readBody` 讀，超過 1 MB 就拒絕。
+**資料服務 `worker/`** 獨立安裝、測試和部署。`src/index.js` 是 HTTP 介面，規則在 `src/store.js`；寫入規則直接用領域核心的 `commitDocument`。網址是公開的，任何人都能送請求來：新增操作時放進 `loginRoutes`（要登入，沒帶憑證就不動用 `Store`）或 `openRoutes`，內容一律由 `readBody` 讀，超過 1 MB 就拒絕。憑證 90 天沒有用就失效，使用時間一天最多記一次，免得每 15 秒的讀取都變成寫入。
 
 ## 資料文件
 
@@ -50,6 +50,7 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - 網頁開著時每 15 秒讀一次，回到前景立即讀，所以 `doc` 隨時會換成較新的一份。畫面上還沒儲存的輸入放在元件自己的狀態裡，不能因為 `doc` 換掉而重設。讀取失敗不是版本不符，不顯示那個提示。
 - 開啟時先顯示裝置上最後一次讀到的，再換成最新的。請求失敗，或 3 秒沒有回應，`offline` 就是 `true`：畫面標示讀到的時間，`update` 不送出也不留著補送，直接說明沒有存成功。之後讀到資料就恢復。不要用 `navigator.onLine` 判斷。
 - 配方存比例，不存克數，形狀見 `sampleRecipe()`。比例是小數（0.75 就是 75%），不先四捨五入。
+- 裝置上保存的那一份只是離線用的副本，存不下也不能影響畫面：先換上新的 `doc`，再保存。
 - 新增欄位時，裝置上既有的文件不會有它，讀取的地方要給預設值。
 - `recipes` 可以是空的：最後一份配方也能刪除，用到配方的畫面都要處理。
 - 批次只存配方副本、時刻和調整量，形狀寫在 `src/domain/batch.js` 開頭。配方副本的流程設定是完整的（`withStageSettings`），改了預設流程也不影響進行中的批次；倒數與預估一律現算，不存回去。時刻和時間長度是毫秒，流程設定的時間是分鐘。
@@ -57,14 +58,14 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - 來不及時建議的時間用 `soonestTarget`，取到 5 分鐘並留有餘裕，照著填才不會又來不及；`bakedAt` 是現在開工的準確時刻。
 - 待開工的批次 `startedAt` 是 `null`，也佔用唯一的批次位置；最早、建議、最晚開工時間、離開工還有多久，以及來不來得及（`status`、`message`）一律向 `startTimes(batch, now)` 要（`src/domain/startTimes.js`）。批次用的是按下開始當下的配方，所以待開工時 `saveRecipe` 會連同批次的配方副本一起更新，修改配方都要經過它。
 - 目前階段的調整量只用 `adjustStage` 改（`src/domain/countdown.js`），它負責「最多減到現在」、「超時後從現在起算」和「可以檢查了之後只移最長時間」。倒數的狀態和文字讀 `currentStage` 的 `timing`、`message`、`countsTo`，畫面不自己判斷。寫在句子裡的時刻用 `formatMoment`。
-- 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`；配方只存改過的部分（`recipe.stages`），編輯中的草稿則是完整的設定。
+- 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`；配方只存改過的部分（`recipe.stages`），編輯中的草稿則是完整的設定。折疊次數和時間都有上限，因為折疊幾次就會產生幾個階段。
 
 ## 測試
 
 只有兩個接縫，都從公開介面驗證行為，期望值取自規格：
 
 1. 領域核心的 `src/domain/index.js`。時刻用 `testing.js` 的 `at('12:25')` 寫，第二個參數是過了幾天。
-2. 資料服務的 HTTP 介面（`worker/test/`，用 `service.js` 裡的函式呼叫）。只有開發者下 SQL 的維護動作沒有 HTTP 介面，用同一個檔案的 `clearItem` 執行 `docs/sync-service.md` 裡的那一句。
+2. 資料服務的 HTTP 介面（`worker/test/`，用 `service.js` 裡的函式呼叫）。只有開發者下 SQL 的維護動作沒有 HTTP 介面，用同一個檔案的 `clearItem` 和 `clearTokens` 執行 `docs/sync-service.md` 裡的那一句。
 
 畫面和同步層用真的瀏覽器檢查：手機直式 390×844 與電腦 1280×800，深色與淺色都看。
 
@@ -73,6 +74,8 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - Vue 3 `<script setup>`、一般 JavaScript。能自己寫幾行解決的就不加套件。
 - 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`、階段 `stage`、基礎發酵 `bulk`、完成 `completion`、目標出爐時間 `targetAt`、預估出爐時間 `bakedAt`。
 - 顏色、字級、間距用 `src/styles/tokens.css` 的變數（主面板的大字和對話框的背景也是），深淺色在同一行用 `light-dark()` 定義。可以按的東西至少 `--tap` 高，會改到批次的按鈕彼此至少隔 `--space-3`。單獨顯示的重量和時間加上 `.figure`，寫在句子裡的照一般文字。
+- 有還沒儲存的輸入時，離開前用 `confirmLeave` 先問。正在儲存的用 `settled` 交給它，等有結果再決定要不要問。存好後才換畫面的動作，要先確認使用者還在原來的畫面。
+- 編輯配方途中登入失效時，編輯畫面會收掉，輸入由 `useKeptInput` 留在記憶體，登入後接回去。
 - 要確認的動作一律用 `useConfirm()`，不用瀏覽器的 `confirm()`；兩個選一個用 `ChoiceSwitch`。
 - 釘在頂端的東西用 `--notice-height` 讓出離線和沒有存成功的說明，畫面最上面的東西用 `--safe-top` 避開 iPhone 的狀態列，不直接寫 `env(safe-area-inset-top)`。鍵盤焦點的外框顏色是 `--focus`，放在別的底色上時改這個變數。
 - 主面板（`ReadoutLayout`）只有當下最重要的一個數字用大字，其他的是說明它的小字，例如麵團總重、最早和最晚開工時間。
