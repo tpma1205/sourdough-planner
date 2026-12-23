@@ -124,14 +124,13 @@ const readout = computed(() => {
   font-weight: 600;
 }
 /* iPhone 的日期時間欄位預設會比容器寬；圖示要配深色的主面板 */
-.field input { appearance: none; color-scheme: dark; font-size: clamp(1.125rem, 5.5vw, var(--text-title)); }
+.field input { appearance: none; color-scheme: dark; font-size: var(--text-datetime); }
 .summary { margin-top: var(--space-2); color: var(--on-panel-soft); }
 
 .modes { margin-top: var(--space-3); }
 
-/* 比進行中的倒數小一點，手機不捲動也按得到按鈕 */
 .readout { container-type: inline-size; margin-top: var(--space-3); }
-.readout .figure { font-size: min(9rem, 36cqi); line-height: 1; margin-left: -0.04em; }
+.readout .figure { font-size: var(--text-clock-compact); line-height: 1; margin-left: -0.04em; }
 .day { font-weight: 600; }
 
 h2 { margin-bottom: var(--space-2); }

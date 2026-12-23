@@ -39,7 +39,7 @@ dialog {
   background: var(--surface);
   color: var(--ink);
 }
-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog::backdrop { background: var(--backdrop); }
 p { margin-top: var(--space-2); }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-4); }
 .choices button { padding-inline: var(--space-2); } /* 最窄的手機上四個字也排成一行 */

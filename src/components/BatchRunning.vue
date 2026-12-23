@@ -106,9 +106,9 @@ async function confirmAbandon() {
 .label { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .message { font-weight: 600; }
 /* 和一行文字加倒數一樣高，狀態改變時下面的按鈕才不會移位 */
-.message.big { font-size: min(7rem, 23cqi); line-height: calc(1.5 * var(--text-body) + min(11rem, 43cqi)); }
-.countdown .figure { font-size: min(11rem, 43cqi); line-height: 1; margin-left: -0.04em; }
-.countdown .figure.long { font-size: min(11rem, 27cqi); }
+.message.big { font-size: var(--text-clock-message); line-height: calc(1.5 * var(--text-body) + var(--text-clock)); }
+.countdown .figure { font-size: var(--text-clock); line-height: 1; margin-left: -0.04em; }
+.countdown .figure.long { font-size: var(--text-clock-long); }
 .fact { color: var(--on-panel-soft); }
 
 h2 { margin-bottom: var(--space-2); }

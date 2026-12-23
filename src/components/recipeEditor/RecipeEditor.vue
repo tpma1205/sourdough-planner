@@ -113,7 +113,7 @@ form :deep(h2) { margin-bottom: var(--space-2); }
 /* 手機：主面板釘在頂端，往下改材料時仍看得到總含水率，所以排成矮矮的一條 */
 h1 { display: none; }
 .hydration { display: flex; justify-content: space-between; align-items: center; }
-.hydration .figure { font-size: 4rem; line-height: 0.9; }
+.hydration .figure { font-size: var(--text-readout-pinned); line-height: 0.9; }
 .percent { font-size: 0.5em; margin-left: 0.08em; }
 .main-hydration { color: var(--on-panel-soft); font-size: var(--text-note); }
 
