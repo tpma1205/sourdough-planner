@@ -19,7 +19,7 @@ const hashToken = (token) => createHash('sha256').update(token).digest('hex')
 const isDocument = (value) => Number.isInteger(value?.version) && Array.isArray(value.recipes) && value.batch !== undefined
 
 // 整個服務只有一個 Store，保存密碼雜湊、憑證雜湊、輸錯次數和資料文件。每個方法對應一種操作，
-// 回傳 { status, body }。方法裡沒有 await，檢查和寫入之間不會插進別的請求。
+// 除了 isLoggedIn 都回傳 { status, body }。方法裡沒有 await，檢查和寫入之間不會插進別的請求。
 export class Store extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
@@ -63,18 +63,23 @@ export class Store extends DurableObject {
     return { status: 401, body: { error: 'wrong-password' } }
   }
 
+  // 讀取請求的內容之前先問一次；read 和 write 自己還會再檢查
+  isLoggedIn(token) {
+    return this.ctx.storage.sql.exec('SELECT 1 FROM tokens WHERE hash = ?', hashToken(token)).toArray().length > 0
+  }
+
   logOut(token) {
     this.ctx.storage.sql.exec('DELETE FROM tokens WHERE hash = ?', hashToken(token))
     return { status: 200, body: {} }
   }
 
   read(token) {
-    if (!this.#isLoggedIn(token)) return NOT_LOGGED_IN
+    if (!this.isLoggedIn(token)) return NOT_LOGGED_IN
     return { status: 200, body: this.#get('document') }
   }
 
   write(token, proposed) {
-    if (!this.#isLoggedIn(token)) return NOT_LOGGED_IN
+    if (!this.isLoggedIn(token)) return NOT_LOGGED_IN
     if (!isDocument(proposed)) return INVALID_DOCUMENT
 
     const { saved, document } = commitDocument(this.#get('document'), proposed)
@@ -86,10 +91,6 @@ export class Store extends DurableObject {
     const token = randomBytes(32).toString('base64url')
     this.ctx.storage.sql.exec('INSERT INTO tokens (hash) VALUES (?)', hashToken(token))
     return { status: 200, body: { token, document: this.#get('document') } }
-  }
-
-  #isLoggedIn(token) {
-    return this.ctx.storage.sql.exec('SELECT 1 FROM tokens WHERE hash = ?', hashToken(token)).toArray().length > 0
   }
 
   #get(name) {
