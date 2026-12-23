@@ -2,7 +2,7 @@
 import { initialDocument } from '../domain/index.js'
 
 const TOKEN = 'sourdough-planner:token'
-const LAST = 'sourdough-planner:last-document' // 最後一次讀到的資料文件，離線時顯示用
+const LAST = 'sourdough-planner:last-document' // 最後一次讀到的資料文件和讀到的時間，離線時顯示用
 const OWN = 'sourdough-planner:document' // 開始同步之前，這台裝置自己的資料
 
 export const device = {
@@ -22,7 +22,10 @@ export const device = {
     localStorage.removeItem(LAST)
   },
 
-  keepLast(document) {
-    if (device.token()) localStorage.setItem(LAST, JSON.stringify(document)) // 登出後才收到的回應不保存
+  // { document, readAt }，沒有時是 null
+  last: () => JSON.parse(localStorage.getItem(LAST)),
+
+  keepLast(document, readAt) {
+    if (device.token()) localStorage.setItem(LAST, JSON.stringify({ document, readAt })) // 登出後才收到的回應不保存
   },
 }
