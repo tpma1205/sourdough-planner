@@ -1,28 +1,34 @@
 <script setup>
 import { computed, watch } from 'vue'
+import { useAccess } from './sync/useAccess.js'
 import { useDocument } from './sync/useDocument.js'
 import { useRoute } from './composables/useRoute.js'
 import AppNav from './components/AppNav.vue'
 import BatchScreen from './screens/BatchScreen.vue'
+import PasswordScreen from './screens/PasswordScreen.vue'
 import RecipeListScreen from './screens/RecipeListScreen.vue'
 import RecipeScreen from './screens/RecipeScreen.vue'
 
 const screens = { batch: BatchScreen, recipes: RecipeListScreen, recipe: RecipeScreen }
 
-const { doc, error, load } = useDocument()
+const { access, check } = useAccess()
+const { doc, error } = useDocument()
 const route = useRoute()
 const screen = computed(() => screens[route.value.screen])
 
 watch(route, () => scrollTo(0, 0), { flush: 'post' })
-load()
+if (access.value === 'checking') check()
 </script>
 
 <template>
-  <AppNav :screen="route.screen" />
-  <main>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <component :is="screen" v-if="doc" :recipe-id="route.recipeId" />
-  </main>
+  <PasswordScreen v-if="access !== 'granted'" />
+  <template v-else>
+    <AppNav :screen="route.screen" />
+    <main>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <component :is="screen" v-if="doc" :recipe-id="route.recipeId" />
+    </main>
+  </template>
 </template>
 
 <style scoped>

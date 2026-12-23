@@ -1,22 +1,28 @@
-// 儲存介面（換成資料服務時維持同樣的形狀）：
-//   read()          → 資料文件；從沒存過時是 null
-//   write(document) → { saved, document }；版本號不符時 saved 是 false，document 是最新資料
-// 讀寫失敗時丟出錯誤。
-import { commitDocument } from '../domain/index.js'
+// 這台裝置保存的東西。和同一個網域的其他專案共用 localStorage，所以名稱都加上前綴。
+import { initialDocument } from '../domain/index.js'
 
-const KEY = 'sourdough-planner:document'
+const TOKEN = 'sourdough-planner:token'
+const LAST = 'sourdough-planner:last-document' // 最後一次讀到的資料文件，離線時顯示用
+const OWN = 'sourdough-planner:document' // 開始同步之前，這台裝置自己的資料
 
-const readNow = () => JSON.parse(localStorage.getItem(KEY))
+export const device = {
+  token: () => localStorage.getItem(TOKEN),
 
-export const deviceStore = {
-  async read() {
-    return readNow()
+  ownDocument: () => JSON.parse(localStorage.getItem(OWN)) ?? initialDocument(),
+
+  // 登入後改用同步的資料，自己的資料已經上傳或確認過可以換掉
+  logIn(token) {
+    localStorage.setItem(TOKEN, token)
+    localStorage.removeItem(OWN)
   },
 
-  // 讀取和寫入之間不能有 await，否則連按兩下會兩次都成功
-  async write(document) {
-    const result = commitDocument(readNow(), document)
-    if (result.saved) localStorage.setItem(KEY, JSON.stringify(result.document))
-    return result
+  // 登出後不留下任何資料
+  logOut() {
+    localStorage.removeItem(TOKEN)
+    localStorage.removeItem(LAST)
+  },
+
+  keepLast(document) {
+    if (device.token()) localStorage.setItem(LAST, JSON.stringify(document)) // 登出後才收到的回應不保存
   },
 }
