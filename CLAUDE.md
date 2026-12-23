@@ -29,6 +29,8 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 - 修改一律用 `update((doc) => 新的 doc)`，傳入純函式，`version` 由寫入規則遞增。回傳 `false` 表示沒有存成功，畫面已顯示最新資料；不自動重送。
 - 配方存比例，不存克數，形狀見 `sampleRecipe()`。比例是小數（0.75 就是 75%），不先四捨五入。
 - 新增欄位時，裝置上既有的文件不會有它，讀取的地方要給預設值。
+- 批次只存配方副本、時刻和調整量，形狀寫在 `src/domain/batch.js` 開頭；倒數與預估一律現算，不存回去。時刻和時間長度是毫秒，流程設定的時間是分鐘。
+- 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`；配方只存改過的部分（`recipe.stages`）。
 
 ## 測試
 
@@ -42,7 +44,7 @@ push 到 `main` 會測試、建置並發布到 GitHub Pages。`vite.config.js` �
 ## 慣例
 
 - Vue 3 `<script setup>`、一般 JavaScript。能自己寫幾行解決的就不加套件。
-- 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`。
+- 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`、階段 `stage`、基礎發酵 `bulk`、完成 `completion`。
 - 顏色、字級、間距用 `src/styles/tokens.css` 的變數，深淺色在同一行用 `light-dark()` 定義。可以按的東西至少 `--tap` 高；重量和時間加上 `.figure`。
 - 主面板（`ReadoutLayout`）只放當下最重要的一個數字。
 - repo 是公開的：密碼、金鑰、email、個人配方都不進 repo，測試資料也一樣。
