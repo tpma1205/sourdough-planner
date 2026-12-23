@@ -8,6 +8,7 @@
   --ink: light-dark(#1b2623, #e5ebe7);
   --ink-soft: light-dark(#52615b, #a5b3ad);
   --line: light-dark(#d3dcd7, #33403b);
+  --field-line: light-dark(#7a8983, #6f7f78); /* 輸入框的邊，要看得出可以輸入 */
 
   /* 琺瑯鍋綠：主面板、主要按鈕、目前所在位置 */
   --panel: light-dark(#1f4f43, #1c4238);
