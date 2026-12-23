@@ -163,13 +163,13 @@ test('減 5 分鐘最多減到現在，時間已經到了就不能再減', () =>
   expect(timingAt(adjustStage(completedAt(FOLDED), -5, at('18:22')), at('18:22'))[0]).toBe('due')
 
   const late = completedAt([])
-  expect(adjustStage(late, -5, at('13:25'))).toEqual(late)
-  expect(adjustStage(late, -5, at('13:37'))).toEqual(late)
+  expect(adjustStage(late, -5, at('13:25'))).toBe(late)
+  expect(adjustStage(late, -5, at('13:37'))).toBe(late)
 })
 
 test('冷卻完成後沒有倒數，加減都不變', () => {
   const finishing = completedAt(Array(12).fill(at('13:25')))
 
-  expect(adjustStage(finishing, 5, at('14:00'))).toEqual(finishing)
-  expect(adjustStage(finishing, -5, at('14:00'))).toEqual(finishing)
+  expect(adjustStage(finishing, 5, at('14:00'))).toBe(finishing)
+  expect(adjustStage(finishing, -5, at('14:00'))).toBe(finishing)
 })

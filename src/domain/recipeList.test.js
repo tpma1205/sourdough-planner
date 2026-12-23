@@ -41,3 +41,10 @@ test('刪除配方：可以刪到一份都不剩，之後仍能新增', () => {
   expect(empty.recipes).toEqual([])
   expect(names(saveRecipe(empty, newRecipe('a')))).toEqual(['新配方'])
 })
+
+test('要複製或刪除的配方已經在別處刪掉：沒有東西要改，資料文件原樣回傳', () => {
+  const document = initialDocument()
+
+  expect(copyRecipe(document, 'gone', 'b')).toBe(document)
+  expect(removeRecipe(document, 'gone')).toBe(document)
+})

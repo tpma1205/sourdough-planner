@@ -34,7 +34,7 @@ function timingOf({ minAt, maxAt }, now) {
 
 // 加減目前正在倒數的時間點，minutes 是正的往後、負的提前，所以倒數一定跟著變這麼多。
 // 等待中時整段時間範圍一起平移；可以檢查了之後只移最長時間，不會又退回等待中。
-// 時間已經到了再加，從現在起算；減最多減到現在，已經到了就不變
+// 時間已經到了再加，從現在起算；減最多減到現在，已經到了就不變，資料文件原樣回傳
 export function adjustStage(document, minutes, now) {
   const { batch } = document
   const current = estimateBatch(batch, now).stages.find(({ status }) => status === 'current')
@@ -45,6 +45,8 @@ export function adjustStage(document, minutes, now) {
     ? Math.max(target, now) + minutes * MINUTE
     : Math.max(target + minutes * MINUTE, Math.min(target, now))
   const change = adjusted - target
+  if (!change) return document
+
   const keepsMin = current.hasRange && now >= current.minAt
   const { min, max } = batch.adjustment
   const adjustment = { min: keepsMin ? min : min + change, max: max + change }
