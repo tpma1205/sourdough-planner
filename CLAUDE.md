@@ -5,7 +5,7 @@
 - `GLOSSARY.md`：畫面文字、註解、文件和 commit 訊息都用這裡的詞，避開列在 _Avoid_ 的詞。
 - `docs/spec.md`：完整規格與範圍外清單。規格沒寫到的，取最簡單的解讀並在回報時說明。
 - `docs/adr/`：架構決策。要換掉既有技術或資料存放方式之前先讀。
-- `docs/sync-service.md`：資料服務的本機開發、部署，以及清除忘記的密碼。
+- `docs/sync-service.md`：資料服務的本機開發、部署、每天的用量上限，以及暫停登入和忘記密碼時怎麼辦。
 - `docs/iphone-check.md`：要在真的 iPhone 上由使用者確認的項目。改到主畫面、離線、鍵盤或日期欄位時，請使用者再照著檢查。
 
 ## 指令
@@ -37,7 +37,7 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - 只有建置出來的正式版才有。檢查離線或換版時用正式版；其他瀏覽器檢查用 Playwright 的 `serviceWorkers: 'block'`，免得看到舊的檔案。
 - `public/` 的檔案都會存進快取，不要放子資料夾。圖示的原稿是 `icon.svg`，改了要用瀏覽器重新截成 `apple-touch-icon.png`（180）、`icon-192.png` 和 `icon-512.png`，不留透明，也不切圓角。
 
-**資料服務 `worker/`** 獨立安裝、測試和部署。`src/index.js` 是 HTTP 介面，規則在 `src/store.js`；寫入規則直接用領域核心的 `commitDocument`。網址是公開的，任何人都能送請求來：新增操作時放進 `loginRoutes`（要登入）或 `openRoutes`，沒帶憑證的不能動用 `Store`，內容一律由 `readBody` 讀，超過 1 MB 就拒絕。
+**資料服務 `worker/`** 獨立安裝、測試和部署。`src/index.js` 是 HTTP 介面，規則在 `src/store.js`；寫入規則直接用領域核心的 `commitDocument`。網址是公開的，任何人都能送請求來：新增操作時放進 `loginRoutes`（要登入，沒帶憑證就不動用 `Store`）或 `openRoutes`，內容一律由 `readBody` 讀，超過 1 MB 就拒絕。
 
 ## 資料文件
 

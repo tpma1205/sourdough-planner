@@ -6,7 +6,7 @@
 //   GET  /document                        讀取資料文件
 //   PUT  /document 資料文件               寫入，版本號不符時 409，內容是最新的資料文件
 // 後三種要帶 Authorization: Bearer 憑證。其他失敗的內容是 { error }，暫停登入時另有 minutesLeft。
-// 任何人都能送請求來，所以沒帶憑證的不動用 Store，確認登入後才讀內容，超過 1 MB 的內容不讀完。
+// 任何人都能送請求來，所以這三種沒帶憑證就不動用 Store，確認登入後才讀內容；每一種的內容超過 1 MB 都不讀完。
 export { Store } from './store.js'
 
 const ALLOWED_ORIGIN = /^(https:\/\/tpma1205\.github\.io|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/

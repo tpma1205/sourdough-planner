@@ -28,7 +28,8 @@ const completedAt = new Set() // 自己按下完成的時刻
 watch(() => doc.value.batch, (batch, previous) => {
   if (isSameStage(batch, previous)) return
   changedAt = performance.now()
-  isOwnCompletion = batch?.completions.length > previous?.completions.length && completedAt.has(batch.completions.at(-1).at)
+  isOwnCompletion = batch?.completions.length > previous?.completions.length
+    && completedAt.has(batch.completions.at(-1).at)
   askUndo.cancel() // 問的是原本那個階段
 })
 const justChanged = () => performance.now() - changedAt < 500
