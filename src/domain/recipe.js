@@ -8,7 +8,7 @@ const sumOf = (items, key) => items.reduce((total, item) => total + item[key], 0
 export function sampleRecipe() {
   return {
     id: 'sample',
-    name: '範例酸種麵包',
+    name: '範例配方',
     loaves: 1,
     doughPerLoaf: 885,
     flours: [{ name: '高筋麵粉', share: 1 }],
