@@ -77,20 +77,12 @@ const rows = computed(() => [
 </template>
 
 <style scoped>
-.fact { margin-top: var(--space-2); color: var(--on-panel-soft); overflow-wrap: anywhere; }
+.fact { margin-top: var(--space-2); color: var(--on-panel-soft); }
 
 .readout { container-type: inline-size; margin-top: var(--space-3); }
 .readout .figure { font-size: min(11rem, 43cqi); line-height: 1; margin-left: -0.04em; }
 .readout .figure.long { font-size: min(11rem, 27cqi); }
 .readout .figure.longer { font-size: min(11rem, 23cqi); } /* 超過 100 小時 */
-.mark {
-  margin-top: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
-  background: var(--on-panel);
-  color: var(--panel);
-  font-weight: 600;
-}
 
 .early { margin-bottom: var(--space-3); color: var(--warn); font-weight: 600; }
 h2 { margin-bottom: var(--space-2); }
