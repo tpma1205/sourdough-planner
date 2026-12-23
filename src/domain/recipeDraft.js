@@ -2,10 +2,11 @@
 // 所以編輯期間以輸入的克數為準，要顯示或儲存時才換算。
 //
 //   recipe：名稱、顆數、失重率、魯邦種含水率等設定，直接修改。材料的比例和每顆麵團重是舊的，不要取用。
-//           顆數例外，用 changeLoaves 改。
+//           顆數例外，用 changeLoaves 改。編輯期間 recipe.stages 是完整的流程設定，儲存時才只留改過的部分。
 //   grams ：各材料的克數，形狀和 calculateRecipe 的 ingredients 相同，直接修改。
 //   gramsLoaves：grams 是幾顆的份量。輸入中的顆數可能不合理，所以另外記著。
 import { calculateRecipe, withIngredients } from './recipe.js'
+import { stageChanges, stageProblems, stageSettings } from './stages.js'
 
 const isLoafCount = (loaves) => Number.isInteger(loaves) && loaves > 0
 
@@ -22,7 +23,7 @@ function scaled({ flours, water, levain, salt, addIns }, factor) {
 
 export function startDraft(recipe) {
   return {
-    recipe: structuredClone(recipe),
+    recipe: { ...structuredClone(recipe), stages: stageSettings(recipe) },
     grams: calculateRecipe(recipe).ingredients,
     gramsLoaves: recipe.loaves,
   }
@@ -36,10 +37,10 @@ export function changeLoaves(draft, loaves) {
 }
 
 export function recipeFromDraft({ recipe, grams }) {
-  return withIngredients(recipe, grams)
+  return withIngredients({ ...recipe, stages: stageChanges(recipe.stages) }, grams)
 }
 
-// 不能儲存的原因。空陣列表示可以儲存；field 指出是哪個欄位，多種粉和配料是「flours.第幾項.欄位」。
+// 不能儲存的原因。空陣列表示可以儲存；field 指出是哪個欄位，多種粉和配料是「flours.第幾項.欄位」，流程設定是「stages.階段.設定」。
 export function draftProblems({ recipe, grams }) {
   const problems = []
   const check = (valid, field, message) => { if (!valid) problems.push({ field, message }) }
@@ -67,5 +68,5 @@ export function draftProblems({ recipe, grams }) {
 
   check(recipe.lossRate >= 0 && recipe.lossRate < 1, 'lossRate', '失重率要在 0% 以上、小於 100%')
 
-  return problems
+  return [...problems, ...stageProblems(recipe.stages)]
 }
