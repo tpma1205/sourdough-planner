@@ -12,3 +12,13 @@ export function commitDocument(current, proposed) {
   if (current && current.version !== proposed.version) return { saved: false, document: current }
   return { saved: true, document: { ...proposed, version: proposed.version + 1 } }
 }
+
+const same = (one, other) => JSON.stringify(one) === JSON.stringify(other)
+
+// current 換成 next 會失去的配方和批次，沒有時是 null。沒改過的範例配方不算。
+export function lostByReplacing(current, next) {
+  const kept = [sampleRecipe(), ...next.recipes]
+  const recipes = current.recipes.filter((recipe) => !kept.some((other) => same(recipe, other)))
+  const batch = same(current.batch, next.batch) ? null : current.batch
+  return recipes.length || batch ? { recipes, batch } : null
+}
