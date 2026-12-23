@@ -110,7 +110,7 @@ export function stagesOf(recipe) {
     ...folds,
     { key: 'bulk', name: '基礎發酵收尾', action: '分割預整型', inBulk: true },
     { key: 'benchRest', action: '最終整型，入發酵籃，放冰箱' },
-    { key: 'coldProof', action: '入爐加蓋' },
+    { key: 'coldProof', action: `入爐加蓋，烤箱 ${settings.coveredBake.temperature}°C` },
     { key: 'coveredBake', action: `開蓋，降到 ${settings.openBake.temperature}°C` },
     { key: 'openBake', action: '出爐' },
     { key: 'cooling', action: '結束批次' },
