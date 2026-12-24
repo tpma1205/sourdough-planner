@@ -5,7 +5,6 @@ import {
   STAGE_NAMES, STAGE_SETTINGS, foldTimeWarning, formatHours, parseHours, parseMinutes, parseNumber, stageChanges,
   stageSettings,
 } from '../../domain/index.js'
-import ActionButton from '../ActionButton.vue'
 import NumberField from './NumberField.vue'
 
 defineProps({ problemsOf: { type: Function, required: true } })
@@ -37,13 +36,13 @@ const isDefault = computed(() => Object.keys(stageChanges(stages.value)).length 
   <section>
     <header>
       <h2>流程</h2>
-      <ActionButton variant="quiet" :disabled="isDefault" @click="draft.recipe.stages = stageSettings({})">
+      <button type="button" class="text-link" :disabled="isDefault" @click="draft.recipe.stages = stageSettings({})">
         還原預設流程
-      </ActionButton>
+      </button>
     </header>
 
     <fieldset v-for="(settings, stage) in stages" :key="stage">
-      <legend>{{ STAGE_NAMES[stage] }}</legend>
+      <legend class="name">{{ STAGE_NAMES[stage] }}</legend>
       <p v-if="NOTES[stage]" class="note">{{ NOTES[stage] }}</p>
       <div v-if="stage === 'bulk'" role="status">
         <p v-if="warning" class="warning">{{ warning }}仍可儲存。</p>
@@ -59,7 +58,7 @@ const isDefault = computed(() => Object.keys(stageChanges(stages.value)).length 
 <style scoped>
 header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 fieldset { min-width: 0; margin: var(--space-3) 0 0; padding: 0; border: 0; }
-legend { padding: 0 0 var(--space-1); font-weight: 600; }
+legend { padding: 0 0 var(--space-1); color: var(--accent); }
 .note, [role='status'] { padding-bottom: var(--space-1); }
 .warning { color: var(--warn); font-size: var(--text-note); font-weight: 600; }
 </style>

@@ -39,7 +39,7 @@ const rows = computed(() => [
       <div class="readout">
         <p id="scheduled-label">{{ readout.label }}</p>
         <p
-          class="figure" :class="{ long: readout.text.length > 5, longer: readout.text.length > 8 }"
+          class="figure readout-figure" :class="{ long: readout.text.length > 5, longer: readout.text.length > 8 }"
           role="timer" aria-labelledby="scheduled-label"
         >
           {{ readout.text }}
@@ -73,12 +73,14 @@ const rows = computed(() => [
 </template>
 
 <style scoped>
-.fact { margin-top: var(--space-2); color: var(--on-panel-soft); }
+h1 { font-size: var(--text-stage); letter-spacing: 0.08em; }
+h1, .fact, .readout { text-align: center; }
+.fact { margin-top: var(--space-2); }
 
-.readout { container-type: inline-size; margin-top: var(--space-3); }
-.readout .figure { font-size: var(--text-clock); line-height: 1; margin-left: -0.04em; }
-.readout .figure.long { font-size: var(--text-clock-long); }
-.readout .figure.longer { font-size: var(--text-clock-longer); }
+.readout { margin: var(--space-4) 0; }
+.readout .readout-figure { margin-top: var(--space-3); font-size: var(--text-clock); }
+.readout .long { font-size: var(--text-clock-long); }
+.readout .longer { font-size: var(--text-clock-longer); }
 
 .early { margin-bottom: var(--space-3); color: var(--warn); font-weight: 600; }
 h2 { margin-bottom: var(--space-2); }

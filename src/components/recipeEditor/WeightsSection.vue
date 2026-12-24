@@ -28,5 +28,5 @@ const draft = defineModel({ type: Object, required: true })
 </template>
 
 <style scoped>
-output { padding-right: var(--space-3); } /* 和輸入框裡的數字對齊 */
+output { padding-right: var(--space-3); font-size: var(--text-title); } /* 和輸入框裡的數字對齊 */
 </style>

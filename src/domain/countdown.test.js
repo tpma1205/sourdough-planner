@@ -24,7 +24,7 @@ test('固定時間的階段：等待中，時間到是該結束，滿 1 分鐘�
   expect(timingAt(autolyse, at('13:25') - 1)).toEqual(['waiting', '等待中'])
   expect(timingAt(autolyse, at('13:25'))).toEqual(['due', '該結束了'])
   expect(timingAt(autolyse, at('13:26') - 1)).toEqual(['due', '該結束了'])
-  expect(timingAt(autolyse, at('13:26'))).toEqual(['overdue', '該結束了，已超過'])
+  expect(timingAt(autolyse, at('13:26'))).toEqual(['overdue', '該結束了，已超過這麼久'])
 })
 
 const remainingAt = ({ batch }, now) => currentStage(batch, now).remaining
@@ -45,7 +45,7 @@ test('有時間範圍的階段：先倒數到最短時間，可以檢查後倒�
 
   expect(timingAt(bulk, at('18:25'))).toEqual(['due', '該結束了'])
   expect(timingAt(bulk, at('18:26') - 1)).toEqual(['due', '該結束了'])
-  expect(timingAt(bulk, at('18:26'))).toEqual(['overdue', '該結束了，已超過'])
+  expect(timingAt(bulk, at('18:26'))).toEqual(['overdue', '該結束了，已超過這麼久'])
   expect(remainingAt(bulk, at('18:37'))).toBe(-12 * MINUTE)
 })
 
@@ -65,8 +65,8 @@ test('倒數說明正在數時間範圍的哪一端；固定時間和時間到�
   const countsToAt = ({ batch }, now) => currentStage(batch, now).countsTo
 
   const bulk = completedAt(FOLDED)
-  expect(countsToAt(bulk, at('17:00'))).toBe('距離最短時間')
-  expect(countsToAt(bulk, at('17:30'))).toBe('距離最長時間')
+  expect(countsToAt(bulk, at('17:00'))).toBe('最短時間')
+  expect(countsToAt(bulk, at('17:30'))).toBe('最長時間')
   expect(countsToAt(bulk, at('18:25'))).toBe('')
 
   const autolyse = completedAt([])
@@ -76,7 +76,7 @@ test('倒數說明正在數時間範圍的哪一端；固定時間和時間到�
   const cooling = completedAt([
     ...FOLDED, at('17:55'), at('18:20'), at('08:20', 1), at('08:40', 1), at('09:00', 1),
   ])
-  expect(countsToAt(cooling, at('09:30', 1))).toBe('距離最短時間')
+  expect(countsToAt(cooling, at('09:30', 1))).toBe('最短時間')
   expect(countsToAt(cooling, at('10:00', 1))).toBe('')
 })
 

@@ -10,6 +10,7 @@ import { useAccess } from '../../sync/useAccess.js'
 import { useDocument } from '../../sync/useDocument.js'
 import { useKeptInput } from '../../composables/useKeptInput.js'
 import { confirmLeave } from '../../composables/useRoute.js'
+import ActionBand from '../ActionBand.vue'
 import ActionButton from '../ActionButton.vue'
 import ReadoutLayout from '../ReadoutLayout.vue'
 import BasicsSection from './BasicsSection.vue'
@@ -103,10 +104,10 @@ async function store() {
     <template #panel>
       <h1>{{ draft.recipe.name }}</h1>
       <p class="hydration">
-        <span class="label">總含水率</span>
-        <span class="figure">{{ formatPercent(result.hydration) }}<span class="percent">%</span></span>
+        <span class="figure readout-figure">{{ formatPercent(result.hydration) }}%</span>
+        <span>總含水率</span>
       </p>
-      <p class="main-hydration">主麵團含水率 {{ formatPercent(result.mainHydration) }}%</p>
+      <p class="note main-hydration">主麵團含水率 {{ formatPercent(result.mainHydration) }}%</p>
     </template>
 
     <!-- 再開始輸入就收掉沒有存成功的說明，讓出位置 -->
@@ -118,10 +119,10 @@ async function store() {
       <WeightsSection v-model="draft" :result="result" :problems-of="problemsOf" />
       <StagesSection v-model="draft" :problems-of="problemsOf" />
 
-      <div class="save">
+      <ActionBand class="save">
         <p role="status" :class="{ problem: problems.length }">{{ status }}</p>
         <ActionButton type="submit" :disabled="!canSave">儲存</ActionButton>
-      </div>
+      </ActionBand>
     </form>
   </ReadoutLayout>
 </template>
@@ -130,12 +131,17 @@ async function store() {
 form { display: grid; gap: var(--space-5); }
 form :deep(h2) { margin-bottom: var(--space-2); }
 
-/* 手機：主面板釘在頂端，往下改材料時仍看得到總含水率，所以排成矮矮的一條 */
-h1 { display: none; }
-.hydration { display: flex; justify-content: space-between; align-items: center; }
-.hydration .figure { font-size: var(--text-readout-pinned); line-height: 0.9; }
-.percent { font-size: 0.5em; margin-left: 0.08em; }
-.main-hydration { color: var(--on-panel-soft); font-size: var(--text-note); }
+/* 手機：主面板釘在頂端，往下改材料時仍看得到總含水率，所以排成矮矮的一條，名稱只留一行 */
+h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hydration { color: var(--ink-soft); font-size: var(--text-note); line-height: 1.3; text-align: center; }
+.hydration span { display: block; }
+.hydration .readout-figure { font-size: var(--text-readout-pinned); }
+@media (max-width: 899px) {
+  :deep(.readout) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: center; }
+  h1 { align-self: end; }
+  .hydration { grid-area: 1 / 2 / span 2; text-align: right; }
+  .main-hydration { align-self: start; }
+}
 
 .save {
   position: sticky;
@@ -144,22 +150,20 @@ h1 { display: none; }
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-5)); /* 撐滿版面，捲到底時貼齊 */
-  padding: var(--space-2) var(--space-4);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  margin-bottom: calc(-1 * var(--space-5)); /* 捲到底時貼齊 */
+  padding-block: var(--space-2);
 }
-.save button { flex: none; width: auto; min-height: var(--tap); padding: 0 var(--space-4); font-size: inherit; }
+.save::before { display: none; }
+.save button { flex: none; width: auto; min-height: var(--tap); min-width: 9rem; padding: 0 var(--space-3); font-size: var(--text-title); }
 
 /* 用鍵盤移動時，欄位不會被釘住的主面板和儲存列蓋住 */
 form :deep(:is(input, button)) { scroll-margin-block: calc(160px + var(--notice-height)) 160px; }
 
 @media (min-width: 900px) {
-  h1 { display: block; }
-  .hydration { display: block; margin-top: var(--space-4); }
-  .hydration .label { display: block; }
-  .hydration .figure { display: block; font-size: var(--text-readout); margin-left: -0.04em; }
-  .main-hydration { margin-top: var(--space-3); }
+  h1 { overflow: visible; font-size: var(--text-stage); white-space: normal; text-align: center; }
+  .hydration { margin-top: var(--space-5); font-size: var(--text-title); }
+  .hydration .readout-figure { margin-bottom: var(--space-3); font-size: var(--text-readout); }
+  .main-hydration { margin-top: var(--space-1); text-align: center; }
   .save { bottom: 0; }
 }
 </style>

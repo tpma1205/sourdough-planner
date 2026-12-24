@@ -1,0 +1,20 @@
+/* 字型檔由 tools/fonts.py 產生。fallback：從快取讀來得及直接用，第一次開啟下載太久就先用裝置上的字型。
+   只有一種粗細，font-weight 寫成範圍，瀏覽器才不會自己把字加粗。 */
+@font-face {
+  font-family: 'Planner Heading';
+  src: url('../assets/fonts/heading.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: fallback;
+}
+@font-face {
+  font-family: 'Planner Figures';
+  src: url('../assets/fonts/figures.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: fallback;
+}
+@font-face {
+  font-family: 'Planner Readout';
+  src: url('../assets/fonts/readout.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: fallback;
+}

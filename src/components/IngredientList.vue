@@ -6,7 +6,7 @@ defineProps({ rows: { type: Array, required: true } })
 <template>
   <dl>
     <div v-for="(row, index) in rows" :key="index">
-      <dt>{{ row.name }}</dt>
+      <dt class="name">{{ row.name }}</dt>
       <dd class="figure">{{ row.grams }}<span class="unit"> g</span></dd>
     </div>
   </dl>
@@ -18,8 +18,7 @@ div {
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--tap);
-  padding: var(--space-2) 0;
+  padding: 10px 0;
   border-top: 1px solid var(--line);
 }
 dd { flex: none; }

@@ -47,6 +47,11 @@
 
 加好後，可以照 [iPhone 檢查](docs/iphone-check.md)確認一遍。
 
+## 字型和照片
+
+- 標題的中文字型是 [Noto Serif TC](https://github.com/google/fonts/tree/main/ofl/notoseriftc)，數字是 [Libre Caslon Text](https://github.com/google/fonts/tree/main/ofl/librecaslontext) 和 [Libre Caslon Display](https://github.com/google/fonts/tree/main/ofl/librecaslondisplay)。三個都是 SIL Open Font License 1.1，授權全文和字型檔一起放在 `src/assets/fonts/`。檔案只留下用得到的字，由 `tools/fonts.py` 產生。
+- 麵包照片取自 [WordPress Photo Directory](https://wordpress.org/photos/photo/576654da75/)，Mary Jane Duford 拍攝，CC0，裁切並縮小過。
+
 ## 開發
 
 需要 Node.js 24。網頁是 Vue 3 加 Vite，資料服務在 `worker/`，兩邊各自安裝套件。

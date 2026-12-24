@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { bakedWeightProblem, parseNumber } from '../domain/index.js'
 import { useUnsaved } from '../composables/useUnsaved.js'
+import ActionBand from './ActionBand.vue'
 import ActionButton from './ActionButton.vue'
 import ReadoutLayout from './ReadoutLayout.vue'
 
@@ -30,13 +31,13 @@ const problem = computed(() => (
 
     <form novalidate @submit.prevent="emit('finish', bakedPerLoaf)">
       <div v-if="original" class="weight">
-        <label for="baked-weight">每顆實際重量</label>
+        <label for="baked-weight" class="name">每顆實際重量</label>
         <span class="entry">
           <input
             id="baked-weight" v-model="typed" class="input figure" type="text" inputmode="decimal" autocomplete="off"
             :aria-invalid="problem !== null" aria-describedby="baked-weight-problem baked-weight-note"
           >
-          <span class="unit figure">g</span>
+          <span class="unit">g</span>
         </span>
         <p id="baked-weight-problem" class="problem" role="status">{{ problem }}</p>
         <p id="baked-weight-note" class="note">
@@ -44,8 +45,10 @@ const problem = computed(() => (
         </p>
       </div>
 
-      <ActionButton type="submit" :disabled="problem !== null">結束批次</ActionButton>
-      <p class="note hint">結束後清掉這個批次，不留歷史。</p>
+      <ActionBand>
+        <ActionButton type="submit" :disabled="problem !== null">結束批次</ActionButton>
+        <p class="note hint">結束後清掉這個批次，不留歷史。</p>
+      </ActionBand>
     </form>
 
     <ActionButton variant="quiet" @click="emit('undo')">復原上一次的完成</ActionButton>
@@ -53,7 +56,9 @@ const problem = computed(() => (
 </template>
 
 <style scoped>
-.recipe { margin-top: var(--space-3); color: var(--on-panel-soft); }
+h1 { font-size: var(--text-stage); letter-spacing: 0.08em; }
+h1, .recipe { text-align: center; }
+.recipe { margin-top: var(--space-2); color: var(--ink-soft); }
 
 .weight {
   display: grid;
@@ -62,9 +67,8 @@ const problem = computed(() => (
   column-gap: var(--space-2);
   margin-bottom: var(--space-4);
 }
-label { font-size: var(--text-title); font-weight: 600; }
 .entry { display: flex; align-items: center; gap: var(--space-2); }
-.entry .input { width: 6rem; text-align: right; }
+.entry .input { width: 6rem; font-size: var(--text-title); text-align: right; }
 .problem, .weight .note { grid-column: 1 / -1; }
 .problem:not(:empty), .weight .note { margin-top: var(--space-2); }
 

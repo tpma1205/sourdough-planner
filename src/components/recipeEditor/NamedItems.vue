@@ -50,7 +50,7 @@ const problemsAt = (index) => (
         >
           <template #label>
             <input
-              v-model="item.name" class="input name" type="text" autocomplete="off" :aria-label="`${what}的名稱`"
+              v-model="item.name" class="input item" type="text" autocomplete="off" :aria-label="`${what}的名稱`"
               :aria-invalid="problemsOf(`${field}.${index}.name`).length > 0"
             >
           </template>
@@ -63,13 +63,13 @@ const problemsAt = (index) => (
       </li>
     </ul>
     <p v-if="problemsOf(field).length" class="problem">{{ problemsOf(field)[0] }}</p>
-    <button ref="addButton" type="button" class="add" @click="add">＋ 加一種{{ what }}</button>
+    <button ref="addButton" type="button" class="add text-link" @click="add">＋ 加一種{{ what }}</button>
   </div>
 </template>
 
 <style scoped>
-.name { width: 100%; }
-@media (max-width: 374px) { .name { padding: 0 var(--space-2); } } /* 放得下四個字 */
+.item { width: 100%; font-family: var(--font-heading); }
+@media (max-width: 374px) { .item { padding: 0 var(--space-2); } } /* 放得下四個字 */
 .remove {
   display: grid;
   place-items: center;
@@ -82,16 +82,5 @@ const problemsAt = (index) => (
   cursor: pointer;
 }
 .remove svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.add {
-  width: 100%;
-  min-height: var(--tap);
-  padding: 0;
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--line);
-  color: var(--accent);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
+.add { width: 100%; border-top: 1px solid var(--line); text-align: left; }
 </style>

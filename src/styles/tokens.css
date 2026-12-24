@@ -1,51 +1,72 @@
 /* 共用的設計變數。元件只用這裡的變數，不寫死顏色。
-   light-dark() 依系統深淺色取前者或後者，建置時會轉成舊瀏覽器也能用的寫法。 */
+   light-dark() 依系統深淺色取前者或後者，建置時會轉成舊瀏覽器也能用的寫法。
+   外觀是「亞麻墨綠」：亞麻布底、舊金細框、墨綠橫幅，四角都是直角，不用陰影。 */
 :root {
   color-scheme: light dark;
 
-  --page: light-dark(#f1f4f1, #141a18);
-  --surface: light-dark(#ffffff, #1d2522);
-  --ink: light-dark(#1b2623, #e5ebe7);
-  --ink-soft: light-dark(#52615b, #a5b3ad);
-  --line: light-dark(#d3dcd7, #33403b);
-  --field-line: light-dark(#7a8983, #6f7f78); /* 輸入框的邊，要看得出可以輸入 */
+  --page: light-dark(#f6f4ec, #161914);
+  --surface: light-dark(#fffefa, #21251e);
+  --ink: light-dark(#1d211b, #ebe7d9);
+  --ink-soft: light-dark(#58594a, #b5b19e);
+  --line: light-dark(#cdc6ab, #3f4236);
+  --field-line: light-dark(#87805f, #7c7b67); /* 輸入框的邊，要看得出可以輸入 */
+  --gold: light-dark(#a5863f, #9d8246); /* 只用在裝飾的線，不拿來寫字 */
+  --accent: light-dark(#2d3b2f, #cdd6b8); /* 標題、數字、連結、目前所在位置 */
+  --focus: var(--accent); /* 鍵盤游標所在位置的外框，放在別的底色上時另外換 */
 
-  /* 琺瑯鍋綠：主面板、主要按鈕、目前所在位置 */
-  --panel: light-dark(#1f4f43, #1c4238);
-  --on-panel: light-dark(#f5f9f6, #eaf2ed);
-  --on-panel-soft: light-dark(#c3d8cf, #b3c9c0);
-  --accent: light-dark(#1f5e4e, #8fc9b3);
-  --focus: var(--accent); /* 鍵盤游標所在位置的外框，主面板裡另外換色 */
+  /* 主面板：亞麻布，等待中是原色，時間到了整塊換成深色，字改用 --on-tone */
+  --panel: light-dark(#e9e5d5, #262920);
+  --weave: light-dark(rgb(112 100 58 / 0.07), rgb(255 244 214 / 0.025)); /* 布紋 */
+  --panel-check: light-dark(#4d6450, #3d5341);
+  --panel-due: light-dark(#7f5816, #674611);
+  --panel-overdue: light-dark(#7e2f24, #6b2a20);
+  --on-tone: light-dark(#fffefa, #f3eedd);
+  --on-tone-soft: light-dark(#f1ecdc, #ddd7c2);
+  --on-tone-line: light-dark(#d9c48d, #c0a566);
+  --on-tone-weave: rgb(0 0 0 / 0.05);
 
-  /* 主面板在倒數時間到之後的底色，字一樣用 --on-panel */
-  --panel-check: light-dark(#1d5673, #1a475f);
-  --panel-due: light-dark(#7d4a00, #6b4300);
-  --panel-overdue: light-dark(#a62b1f, #80271e);
+  /* 墨綠橫幅：現在要按的東西都在上面 */
+  --band: light-dark(#2d3b2f, #2c3a2e);
+  --on-band: light-dark(#fffefa, #ebe7d9);
+  --on-band-soft: light-dark(#dcdccb, #c3c2ae);
+  --on-band-line: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.22));
+  --on-band-warn: light-dark(#f3d28d, #eebb68);
+  --on-band-problem: light-dark(#ffc7b5, #ffb9a4);
+  --on-band-button: light-dark(#fffefa, #dcd6c1); /* 按鈕的底色，深色時不要全白，免得刺眼 */
 
   /* 需要留意、不能繼續；當文字或底色都可以，底色上的字用 --surface */
-  --warn: light-dark(#8a5200, #f0b45a);
-  --danger: light-dark(#a62b1f, #ff9c8c);
+  --warn: light-dark(#7f5108, #eebb68);
+  --danger: light-dark(#9a2f22, #ff9f8d);
 
   --backdrop: rgb(0 0 0 / 0.5); /* 對話框後面，深淺色都一樣 */
+  --photo-brightness: 1; /* 深色時照片調暗，見 base.css */
 
   --font-text: -apple-system, 'PingFang TC', 'Segoe UI', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
-  --font-figure: 'Barlow Semi Condensed', var(--font-text);
+  --font-heading: 'Planner Heading', 'Songti TC', 'Noto Serif TC', 'PMingLiU', serif;
+  --font-figure: 'Planner Figures', Georgia, var(--font-heading);
+  --font-readout: 'Planner Readout', var(--font-figure);
 
   --text-note: 1rem;
   --text-body: 1.125rem;
+  --text-name: 1.25rem; /* 配方和材料的名稱 */
   --text-title: 1.5rem;
-  --text-figure: 1.75rem;
+  --text-heading: 2rem; /* 沒有主面板的畫面的標題 */
+  --text-stage: clamp(2rem, min(6cqi, 6dvh), 2.875rem); /* 主面板的標題 */
+  --text-button: 1.75rem; /* 主要按鈕 */
+  --text-figure: 1.375rem;
   --text-datetime: clamp(var(--text-body), 5.5vw, var(--text-title)); /* 日期時間欄位，最窄的手機也放得下 */
 
-  /* 主面板的大字，一個手臂外也看得清楚 */
-  --text-readout: clamp(7rem, 34vw, 11rem);
-  --text-readout-pinned: 4rem; /* 手機上釘在頂端時 */
-  /* 時間撐滿外層的寬度，字越多越小。外層要設 container-type: inline-size */
-  --text-clock: min(11rem, 43cqi); /* 5:09 */
-  --text-clock-long: min(11rem, 27cqi); /* 1:05:09 */
-  --text-clock-longer: min(11rem, 23cqi); /* 100:05:09 */
-  --text-clock-compact: min(9rem, 36cqi); /* 主面板還有欄位時，手機不捲動也按得到下面的按鈕 */
-  --text-clock-message: min(7rem, 23cqi); /* 代替時間的文字，例如 該結束了 */
+  --text-label: clamp(var(--text-body), 3cqi, 1.3125rem); /* 說明大字的那一行 */
+
+  /* 主面板的大字，一個手臂外也看得清楚。字很細，所以要大；時間撐滿外層的寬度，字越多越小；視窗矮的時候跟著縮小。
+     外層要設 container-type: inline-size */
+  --text-readout: min(20rem, 38cqi, 34dvh); /* 72.5% */
+  --text-readout-pinned: 3.25rem; /* 手機上釘在頂端時 */
+  --text-clock: min(20rem, 43cqi, 40dvh - 90px); /* 5:09 */
+  --text-clock-long: min(20rem, 27.5cqi, 40dvh - 90px); /* 1:05:09 */
+  --text-clock-longer: min(20rem, 24cqi, 40dvh - 90px); /* 100:05:09 */
+  --text-clock-compact: min(10rem, 36cqi, 20dvh); /* 主面板還有欄位時，手機不捲動也按得到下面的按鈕 */
+  --text-clock-message: min(7.5rem, 21cqi, 20dvh); /* 代替時間的文字，例如 該結束了 */
 
   --space-1: 4px;
   --space-2: 8px;
@@ -54,7 +75,9 @@
   --space-5: 40px;
 
   --tap: 56px; /* 可以按的東西至少這麼高 */
-  --radius: 10px;
   --nav-height: 64px;
   --safe-top: env(safe-area-inset-top); /* 頂端要避開的高度，每個畫面最上面的東西自己加 */
+}
+@media (prefers-color-scheme: dark) {
+  :root { --photo-brightness: 0.78; }
 }

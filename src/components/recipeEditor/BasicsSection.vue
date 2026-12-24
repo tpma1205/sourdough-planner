@@ -12,7 +12,7 @@ const id = useId()
 <template>
   <section>
     <div class="recipe-name">
-      <label :for="id">配方名稱</label>
+      <label class="name" :for="id">配方名稱</label>
       <input
         :id="id" v-model="draft.recipe.name" class="input" type="text" autocomplete="off"
         :aria-invalid="problemsOf('name').length > 0" :aria-describedby="`${id}-problems`"
@@ -30,5 +30,5 @@ const id = useId()
 
 <style scoped>
 .recipe-name { padding-bottom: var(--space-3); }
-.recipe-name .input { width: 100%; margin-top: var(--space-1); font-weight: 600; }
+.recipe-name .input { width: 100%; margin-top: var(--space-1); font-family: var(--font-heading); font-size: var(--text-name); }
 </style>

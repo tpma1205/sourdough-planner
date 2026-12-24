@@ -6,9 +6,11 @@ import {
   listIngredients, parseDateTime, startTimes,
 } from '../domain/index.js'
 import { useUnsaved } from '../composables/useUnsaved.js'
+import ActionBand from './ActionBand.vue'
 import ActionButton from './ActionButton.vue'
 import ChoiceSwitch from './ChoiceSwitch.vue'
 import IngredientList from './IngredientList.vue'
+import PhotoLayout from './PhotoLayout.vue'
 import ReadoutLayout from './ReadoutLayout.vue'
 import StartIngredients from './StartIngredients.vue'
 
@@ -52,29 +54,30 @@ const readout = computed(() => {
 </script>
 
 <template>
-  <p v-if="!recipe" class="empty">還沒有配方，先到<a href="#/recipes">配方清單</a>新增一份，再開始批次。</p>
+  <PhotoLayout v-if="!recipe">
+    <p>還沒有配方，先到<a href="#/recipes">配方清單</a>新增一份，再開始批次。</p>
+  </PhotoLayout>
 
   <ReadoutLayout v-else>
     <template #panel>
       <h1>開始批次</h1>
       <label class="field">
-        配方
-        <select :value="recipe.id" @change="chosenId = $event.target.value">
+        <span>配方<span class="note summary">{{ recipe.loaves }} 顆，麵團總重 {{ doughWeight }} g</span></span>
+        <select class="input" :value="recipe.id" @change="chosenId = $event.target.value">
           <option v-for="{ id, name } in recipes" :key="id" :value="id">{{ name }}</option>
         </select>
       </label>
-      <p class="summary">{{ recipe.loaves }} 顆，麵團總重 {{ doughWeight }} g</p>
 
-      <ChoiceSwitch v-model="mode" class="modes" :options="MODES" aria-label="開始的方式" on-panel />
+      <ChoiceSwitch v-model="mode" class="modes" :options="MODES" aria-label="開始的方式" />
 
       <label v-if="mode === 'target'" class="field">
         目標出爐時間
-        <input v-model="typedTarget" type="datetime-local">
+        <input v-model="typedTarget" class="input" type="datetime-local">
       </label>
 
       <div v-if="readout" class="readout">
         <p>{{ readout.label }} <span class="day">{{ formatDay(readout.at, now) }}</span></p>
-        <p class="figure">{{ formatClock(readout.at) }}</p>
+        <p class="figure readout-figure">{{ formatClock(readout.at) }}</p>
       </div>
       <p v-else class="summary">填好目標出爐時間，就會算出幾點開工。</p>
 
@@ -92,11 +95,11 @@ const readout = computed(() => {
     </StartIngredients>
 
     <template v-else>
-      <div>
+      <ActionBand>
         <ActionButton :disabled="!times || tooLate" @click="emit('schedule', recipe.id, targetAt)">排定</ActionButton>
         <p v-if="tooLate" class="note hint">來不及在目標時間出爐。目標出爐時間改成{{ formatMoment(times.soonestTarget, now) }} 或更晚，就能排定。</p>
         <p v-else class="note hint">排定後不會自己開工，按下「開始」才算。</p>
-      </div>
+      </ActionBand>
       <section>
         <h2>材料</h2>
         <IngredientList :rows="listIngredients(recipe)" />
@@ -106,39 +109,34 @@ const readout = computed(() => {
 </template>
 
 <style scoped>
-.empty { padding: calc(var(--space-5) + var(--safe-top)) var(--space-4) var(--space-5); }
+h1 { font-size: var(--text-stage); letter-spacing: 0.08em; text-align: center; }
 
-.field { display: block; margin-top: var(--space-3); }
-.field :is(select, input) {
+.field { display: block; margin-top: var(--space-2); }
+.field .summary { float: right; margin: 0; }
+.field .input {
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: var(--tap);
-  margin-top: var(--space-2);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--on-panel-soft);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--on-panel);
-  font-size: var(--text-title);
+  margin-top: var(--space-1);
   font-weight: 600;
 }
-/* iPhone 的日期時間欄位預設會比容器寬；圖示要配深色的主面板 */
-.field input { appearance: none; color-scheme: dark; font-size: var(--text-datetime); }
-.summary { margin-top: var(--space-2); color: var(--on-panel-soft); }
+.field input { appearance: none; font-size: var(--text-datetime); } /* iPhone 的日期時間欄位預設會比容器寬 */
+.summary { margin-top: var(--space-2); color: var(--ink-soft); }
 
-.modes { margin-top: var(--space-3); }
+.modes { margin-top: var(--space-2); }
 
-.readout { container-type: inline-size; margin-top: var(--space-3); }
-.readout .figure { font-size: var(--text-clock-compact); line-height: 1; margin-left: -0.04em; }
+.readout { margin: var(--space-3) 0 var(--space-2); text-align: center; }
+.readout .readout-figure { margin-top: var(--space-2); font-size: var(--text-clock-compact); }
+.readout ~ .summary { text-align: center; }
 .day { font-weight: 600; }
 
 h2 { margin-bottom: var(--space-2); }
 .hint { margin-top: var(--space-2); }
 
-/* 筆電的視窗常常不夠高：名稱和欄位排在同一行，最早和最晚開工時間不必捲動就看得到 */
-@media (min-width: 1200px) and (max-height: 720px) {
-  .field { display: grid; grid-template-columns: 7em 1fr; align-items: center; }
-  .field :is(select, input) { margin-top: 0; font-size: var(--text-body); }
+/* 電腦：名稱和欄位排在同一行，視窗不高時也不必捲動 */
+@media (min-width: 1200px) {
+  .field { display: grid; grid-template-columns: 11em 1fr; align-items: center; margin-top: var(--space-3); }
+  .field .input { margin-top: 0; }
+  .field .summary { float: none; display: block; }
 }
 </style>

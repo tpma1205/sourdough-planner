@@ -37,8 +37,7 @@ function onClose() {
 dialog {
   width: min(400px, calc(100% - 2 * var(--space-4)));
   padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--gold);
   background: var(--surface);
   color: var(--ink);
 }
@@ -46,5 +45,5 @@ dialog::backdrop { background: var(--backdrop); }
 p, ul { margin-top: var(--space-2); }
 li { padding: var(--space-2) 0; border-top: 1px solid var(--line); }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-4); }
-.choices button { padding-inline: var(--space-2); } /* 最窄的手機上四個字也排成一行 */
+.choices button { padding-inline: var(--space-1); } /* 最窄的手機上四個字也排成一行 */
 </style>

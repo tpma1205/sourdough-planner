@@ -1,5 +1,5 @@
 <script setup>
-// 時間表：預估出爐時間，和每個階段的動作在幾點做完，依日期分段
+// 時間表：預估出爐時間，和每個階段的動作在幾點做完，依日期分段。slot 放在標題旁邊
 import { computed } from 'vue'
 import { estimateBatch, formatClock, formatDay, formatMoment } from '../domain/index.js'
 
@@ -48,7 +48,10 @@ function rangeOf({ status, hasRange, minAt, maxAt }, day) {
 
 <template>
   <section>
-    <h2>時間表</h2>
+    <header>
+      <h2>時間表</h2>
+      <slot />
+    </header>
     <dl>
       <div v-for="{ label, day, clock } in bakedTimes" :key="label">
         <dt>{{ label }}</dt>
@@ -70,23 +73,37 @@ function rangeOf({ status, hasRange, minAt, maxAt }, day) {
 </template>
 
 <style scoped>
-h2 { margin-bottom: var(--space-2); }
+header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: var(--tap); }
 
-dl div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
-dl div + div { color: var(--warn); }
+dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+dl div + div, dl div + div .figure { color: var(--warn); }
 
-h3 { margin: var(--space-3) 0 var(--space-2); font-size: var(--text-body); font-weight: 600; }
+h3 {
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-2);
+  border-top: 1px solid var(--gold);
+  font-size: var(--text-note);
+  font-weight: 600;
+}
 ol { margin: 0; padding: 0; list-style: none; }
 li {
   display: grid;
-  grid-template-columns: 4.5rem 1fr auto;
+  grid-template-columns: 4rem 1fr auto;
   align-items: baseline;
   gap: var(--space-2);
   padding: var(--space-2) 0;
   border-top: 1px solid var(--line);
 }
 .range { display: block; font-weight: 400; }
-.done { color: var(--ink-soft); }
-.current { box-shadow: inset 0 2px 0 var(--accent); font-weight: 600; }
+.done, .done .figure { color: var(--ink-soft); }
+/* 目前階段墊一條亞麻底，左右各多出一點，字仍對齊 */
+.current { margin: 0 -12px; padding-inline: 12px; background: var(--panel); font-weight: 600; }
 .current .status { color: var(--accent); }
 </style>

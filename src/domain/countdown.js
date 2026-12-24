@@ -8,14 +8,14 @@ const MESSAGES = {
   waiting: '等待中',
   check: '可以檢查了',
   due: '該結束了',
-  overdue: '該結束了，已超過', // 滿 1 分鐘才算，後面接著顯示已經過了多久
+  overdue: '該結束了，已超過這麼久', // 滿 1 分鐘才算，和已經過了多久一起顯示
   ready: '可以切了', // 只有最短時間的冷卻，不算超時
 }
 
 // 目前階段的倒數。先數到最短時間，過了再數到最長時間；minAt / maxAt 見 estimate.js。
 //   timing     倒數的狀態，MESSAGES 的其中一個
 //   message    狀態的文字
-//   countsTo   有時間範圍時，說明正在數哪一端的文字；不必說明時是空的
+//   countsTo   有時間範圍時，正在數的是最短還是最長時間；不必說明時是空的
 //   remaining  離正在倒數的時間點還有多久，過了是負數
 export function countdownOf(stage, now) {
   const timing = timingOf(stage, now)
@@ -23,8 +23,8 @@ export function countdownOf(stage, now) {
 }
 
 function endName({ minAt, maxAt }, timing) {
-  if (timing === 'check') return '距離最長時間'
-  return timing === 'waiting' && minAt !== maxAt ? '距離最短時間' : ''
+  if (timing === 'check') return '最長時間'
+  return timing === 'waiting' && minAt !== maxAt ? '最短時間' : ''
 }
 
 // 正在倒數的時間點

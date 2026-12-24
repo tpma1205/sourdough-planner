@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { newRecipe } from '../domain/index.js'
 import { useKeptInput } from '../composables/useKeptInput.js'
 import { useDocument } from '../sync/useDocument.js'
+import PhotoLayout from '../components/PhotoLayout.vue'
 import RecipeEditor from '../components/recipeEditor/RecipeEditor.vue'
 
 const props = defineProps({ recipeId: { type: String, required: true } })
@@ -24,9 +25,5 @@ watch(() => props.recipeId, (id) => { hasUnsaved.value = isKeptFor(id) })
     v-if="recipe || hasUnsaved" :key="recipeId" :recipe-id="recipeId" :recipe="recipe" :is-new="isNew"
     @unsaved="hasUnsaved = $event"
   />
-  <p v-else class="missing">找不到這份配方，<a href="#/recipes">回到配方清單</a>。</p>
+  <PhotoLayout v-else><p>找不到這份配方，<a href="#/recipes">回到配方清單</a>。</p></PhotoLayout>
 </template>
-
-<style scoped>
-.missing { padding: var(--space-5) var(--space-4); }
-</style>

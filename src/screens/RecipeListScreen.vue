@@ -4,6 +4,7 @@ import { calculateRecipe, copyRecipe, formatGrams, formatPercent, removeRecipe }
 import { useConfirm } from '../composables/useConfirm.js'
 import { useDocument } from '../sync/useDocument.js'
 import LogOut from '../components/LogOut.vue'
+import PhotoLayout from '../components/PhotoLayout.vue'
 
 const { doc, update } = useDocument()
 const ask = useConfirm()
@@ -40,49 +41,37 @@ async function remove({ id, name }) {
 </script>
 
 <template>
-  <div class="list">
+  <PhotoLayout>
     <header>
       <h1>配方</h1>
-      <a class="add" href="#/recipes/new">＋ 新增配方</a>
+      <a class="add text-link" href="#/recipes/new">＋ 新增配方</a>
     </header>
     <ul v-if="rows.length">
       <li v-for="row in rows" :key="row.id">
         <a class="recipe" :href="`#/recipes/${row.id}`">
-          <span class="name">{{ row.name }}<span class="note">麵團總重 {{ row.doughWeight }} g</span></span>
+          <span><span class="name">{{ row.name }}</span><span class="note">麵團總重 {{ row.doughWeight }} g</span></span>
           <span class="hydration"><span class="note">總含水率</span><span class="figure">{{ row.hydration }}<span class="unit"> %</span></span></span>
         </a>
         <div class="actions">
           <button
-            type="button" :aria-label="`${copyingId === row.id ? '正在複製' : '複製'}${row.name}`"
+            type="button" class="text-link" :aria-label="`${copyingId === row.id ? '正在複製' : '複製'}${row.name}`"
             :disabled="copyingId !== null" @click="copy(row.id)"
           >
             {{ copyingId === row.id ? '複製中' : '複製' }}
           </button>
-          <button type="button" :aria-label="`刪除${row.name}`" @click="remove(row)">刪除</button>
+          <button type="button" class="text-link" :aria-label="`刪除${row.name}`" @click="remove(row)">刪除</button>
         </div>
       </li>
     </ul>
     <p v-else class="empty">還沒有配方。新增一份，就能算出含水率和重量，也才能開始批次。</p>
     <LogOut />
-  </div>
+  </PhotoLayout>
 </template>
 
 <style scoped>
-.list {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: calc(var(--space-4) + var(--safe-top)) var(--space-4) var(--space-5);
-}
-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
-.add {
-  display: grid;
-  align-items: center;
-  min-height: var(--tap);
-  padding-left: var(--space-3);
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
-}
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2); }
+h1 { font-size: var(--text-heading); letter-spacing: 0.08em; }
+.add { display: grid; align-items: center; }
 li, .empty { border-top: 1px solid var(--line); }
 .empty { padding-top: var(--space-3); }
 .recipe {
@@ -94,25 +83,11 @@ li, .empty { border-top: 1px solid var(--line); }
   padding-top: var(--space-3);
   text-decoration: none;
 }
-.name { font-weight: 600; }
-.note { display: block; font-weight: 400; }
+.note { display: block; }
+.recipe .name { color: var(--accent); }
 .hydration { flex: none; text-align: right; }
+.hydration .figure { font-size: var(--text-title); }
 
-.actions { display: flex; gap: var(--space-3); margin-left: calc(-1 * var(--space-2)); }
-.actions button {
-  min-width: var(--tap);
-  min-height: var(--tap);
-  padding: 0 var(--space-2);
-  background: none;
-  border: 0;
-  color: var(--ink-soft);
-  cursor: pointer;
-}
-.actions button:disabled { cursor: default; opacity: 0.6; }
-
-@media (min-width: 900px) {
-  li { display: flex; align-items: center; gap: var(--space-4); }
-  .recipe { flex: 1; padding: var(--space-3) 0; }
-  .actions { margin: 0; gap: 0; }
-}
+.actions { display: flex; gap: var(--space-4); }
+.actions button { min-width: var(--tap); font-weight: 400; text-align: left; }
 </style>

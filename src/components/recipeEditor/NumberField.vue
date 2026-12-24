@@ -49,5 +49,5 @@ function onInput(event) {
 </template>
 
 <style scoped>
-.input { width: 100%; text-align: right; }
+.input { width: 100%; font-size: var(--text-title); text-align: right; }
 </style>

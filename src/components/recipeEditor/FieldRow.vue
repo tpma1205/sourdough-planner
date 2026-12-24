@@ -13,12 +13,12 @@ defineProps({
 
 <template>
   <div class="row">
-    <div class="name">
-      <slot name="label"><label :for="labelFor">{{ label }}</label></slot>
+    <div>
+      <slot name="label"><label class="name" :for="labelFor">{{ label }}</label></slot>
       <span v-if="note" class="note">{{ note }}</span>
     </div>
     <div class="value"><slot /></div>
-    <span class="unit figure">{{ unit }}</span>
+    <span class="unit">{{ unit }}</span>
     <div class="action"><slot name="action" /></div>
     <p v-if="problems.length" :id="problemsId" class="problem">
       <span v-for="problem in problems" :key="problem">{{ problem }}</span>
@@ -39,7 +39,7 @@ defineProps({
 label { display: block; }
 .note { display: block; }
 .value { text-align: right; }
-.unit { font-size: var(--text-note); font-weight: 500; white-space: nowrap; }
+.unit { white-space: nowrap; }
 .action { margin-right: calc(-1 * var(--space-4)); } /* 欄寬加上頁面留白等於 --tap，剛好放下按鈕 */
 .problem { grid-column: 1 / -1; }
 .problem span { display: block; }
