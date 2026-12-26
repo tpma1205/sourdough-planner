@@ -1,49 +1,48 @@
 /* 共用的設計變數。元件只用這裡的變數，不寫死顏色。
    light-dark() 依系統深淺色取前者或後者，建置時會轉成舊瀏覽器也能用的寫法。
-   外觀是「亞麻墨綠」：亞麻布底、舊金細框、墨綠橫幅，四角都是直角，不用陰影。 */
+   外觀是「烘焙坊」：暖米白和深咖啡交替，膠囊形按鈕、小圓角照片、細線，不用陰影。色彩都來自照片。 */
 :root {
   color-scheme: light dark;
 
-  --page: light-dark(#f6f4ec, #161914);
-  --surface: light-dark(#fffefa, #21251e);
-  --ink: light-dark(#1d211b, #ebe7d9);
-  --ink-soft: light-dark(#58594a, #b5b19e);
-  --line: light-dark(#cdc6ab, #3f4236);
-  --field-line: light-dark(#87805f, #7c7b67); /* 輸入框的邊，要看得出可以輸入 */
-  --gold: light-dark(#a5863f, #9d8246); /* 只用在裝飾的線，不拿來寫字 */
-  --accent: light-dark(#2d3b2f, #cdd6b8); /* 標題、數字、連結、目前所在位置 */
+  --page: light-dark(#f7f4ef, #1b130c);
+  --surface: light-dark(#fffdfa, #281d13);
+  --wash: light-dark(#ece5db, #33261a); /* 目前階段那一列的底色 */
+  --ink: light-dark(#2b2118, #efe7dc);
+  --ink-soft: light-dark(#66584a, #bdaf9e);
+  --line: light-dark(#dacfc1, #44372a);
+  --field-line: light-dark(#8c7b67, #88765f); /* 輸入框和按鈕的邊，要看得出可以按 */
+  --accent: light-dark(#4a3521, #ead9c0); /* 標題、數字、連結、目前所在位置 */
   --focus: var(--accent); /* 鍵盤游標所在位置的外框，放在別的底色上時另外換 */
 
-  /* 主面板：亞麻布，等待中是原色，時間到了整塊換成深色，字改用 --on-tone */
-  --panel: light-dark(#e9e5d5, #262920);
-  --weave: light-dark(rgb(112 100 58 / 0.07), rgb(255 244 214 / 0.025)); /* 布紋 */
-  --panel-check: light-dark(#4d6450, #3d5341);
-  --panel-due: light-dark(#7f5816, #674611);
-  --panel-overdue: light-dark(#7e2f24, #6b2a20);
-  --on-tone: light-dark(#fffefa, #f3eedd);
-  --on-tone-soft: light-dark(#f1ecdc, #ddd7c2);
-  --on-tone-line: light-dark(#d9c48d, #c0a566);
-  --on-tone-weave: rgb(0 0 0 / 0.05);
-
-  /* 墨綠橫幅：現在要按的東西都在上面 */
-  --band: light-dark(#2d3b2f, #2c3a2e);
-  --on-band: light-dark(#fffefa, #ebe7d9);
-  --on-band-soft: light-dark(#dcdccb, #c3c2ae);
-  --on-band-line: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.22));
-  --on-band-warn: light-dark(#f3d28d, #eebb68);
-  --on-band-problem: light-dark(#ffc7b5, #ffb9a4);
-  --on-band-button: light-dark(#fffefa, #dcd6c1); /* 按鈕的底色，深色時不要全白，免得刺眼 */
+  /* 深咖啡的底：主面板、橫幅和導覽列，字和按鈕的顏色由 .on-dark 換掉。時間到了主面板整塊換色 */
+  --panel: light-dark(#3a2918, #2b1e12);
+  --band: light-dark(#2f2011, #37291b);
+  --nav: light-dark(#2a1c0f, #140d07);
+  --panel-check: light-dark(#575c33, #494e2a);
+  --panel-due: light-dark(#8a5215, #744410);
+  --panel-overdue: light-dark(#8a3324, #742a1d);
+  --on-dark: light-dark(#fffaf2, #f3eadd);
+  --on-dark-soft: light-dark(#e8ddce, #ddd0be);
+  --on-dark-line: rgb(255 244 228 / 0.3);
+  --on-dark-field-line: rgb(255 244 228 / 0.65);
+  --on-dark-warn: #f5d796;
+  --on-dark-problem: #ffcdbd;
+  --on-dark-button: light-dark(#fffaf2, #e6d8c3); /* 深色時不要全白，免得刺眼 */
+  --on-dark-button-ink: #2f2011;
 
   /* 需要留意、不能繼續；當文字或底色都可以，底色上的字用 --surface */
-  --warn: light-dark(#7f5108, #eebb68);
+  --warn: light-dark(#85500f, #eebb68);
   --danger: light-dark(#9a2f22, #ff9f8d);
 
-  --backdrop: rgb(0 0 0 / 0.5); /* 對話框後面，深淺色都一樣 */
-  --photo-brightness: 1; /* 深色時照片調暗，見 base.css */
+  --backdrop: rgb(20 12 5 / 0.6); /* 對話框後面，深淺色都一樣 */
+  --photo-brightness: 1; /* 深色時照片調暗，見下面 */
+
+  --radius: 8px; /* 照片、輸入框和對話框；按鈕是膠囊形 --pill */
+  --pill: 999px;
 
   --font-text: -apple-system, 'PingFang TC', 'Segoe UI', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
-  --font-heading: 'Planner Heading', 'Songti TC', 'Noto Serif TC', 'PMingLiU', serif;
-  --font-figure: 'Planner Figures', Georgia, var(--font-heading);
+  --font-heading: 'Planner Figures', 'Planner Heading', 'Songti TC', 'Noto Serif TC', 'PMingLiU', serif;
+  --font-figure: 'Planner Figures', Georgia, serif;
   --font-readout: 'Planner Readout', var(--font-figure);
 
   --text-note: 1rem;
@@ -52,7 +51,7 @@
   --text-title: 1.5rem;
   --text-heading: 2rem; /* 沒有主面板的畫面的標題 */
   --text-stage: clamp(2rem, min(6cqi, 6dvh), 2.875rem); /* 主面板的標題 */
-  --text-button: 1.75rem; /* 主要按鈕 */
+  --text-button: 1.5rem; /* 主要按鈕 */
   --text-figure: 1.375rem;
   --text-datetime: clamp(var(--text-body), 5.5vw, var(--text-title)); /* 日期時間欄位，最窄的手機也放得下 */
 
@@ -60,11 +59,11 @@
 
   /* 主面板的大字，一個手臂外也看得清楚。字很細，所以要大；時間撐滿外層的寬度，字越多越小；視窗矮的時候跟著縮小。
      外層要設 container-type: inline-size */
-  --text-readout: min(20rem, 38cqi, 34dvh); /* 72.5% */
+  --text-readout: min(16rem, 36cqi, 34dvh); /* 72.5% */
   --text-readout-pinned: 3.25rem; /* 手機上釘在頂端時 */
-  --text-clock: min(20rem, 43cqi, 40dvh - 90px); /* 5:09 */
-  --text-clock-long: min(20rem, 27.5cqi, 40dvh - 90px); /* 1:05:09 */
-  --text-clock-longer: min(20rem, 24cqi, 40dvh - 90px); /* 100:05:09 */
+  --text-clock: min(20rem, 40cqi, 40dvh - 90px); /* 5:09 */
+  --text-clock-long: min(20rem, 26cqi, 40dvh - 90px); /* 1:05:09、11:05:09 */
+  --text-clock-longer: min(20rem, 22.5cqi, 40dvh - 90px); /* 100:05:09 */
   --text-clock-compact: min(10rem, 36cqi, 20dvh); /* 主面板還有欄位時，手機不捲動也按得到下面的按鈕 */
   --text-clock-message: min(7.5rem, 21cqi, 20dvh); /* 代替時間的文字，例如 該結束了 */
 
@@ -73,6 +72,7 @@
   --space-3: 16px;
   --space-4: 24px;
   --space-5: 40px;
+  --space-6: 64px;
 
   --tap: 56px; /* 可以按的東西至少這麼高 */
   --nav-height: 64px;

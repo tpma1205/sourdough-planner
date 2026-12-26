@@ -27,7 +27,7 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 
 1. **領域核心 `src/domain/`**：純函式，所有重量與時間的計算都在這裡，包括顯示取位。「現在」和新的 id 由呼叫端傳入；這一層只 import 同層的檔案。外部一律從 `index.js` 取用。一個主題一個檔案，配上同名的 `*.test.js`，並在 `index.js` 加一行 `export *`。
 2. **同步層 `src/sync/`**：`useDocument.js` 讀寫資料文件，`useAccess.js` 管理設定密碼、登入和登出。`serviceStore.js` 開頭寫明儲存介面（`read`／`write`），換儲存方式時實作同樣的介面，並在 `useDocument.js` 換上。裝置上保存的東西都在 `device.js`，連不連得上由 `connection.js` 判斷。
-3. **畫面 `src/screens/`、`src/components/`、`src/composables/`**：只透過 `useDocument()` 讀寫資料，用 `useAccess()` 登入和登出，數字都向領域核心要，自己只負責排版和單位。`#/` 是批次，`#/recipes` 是配方清單，`#/recipes/new` 是新增配方，`#/recipes/:id` 是編輯配方；還沒登入時一律是密碼畫面。
+3. **畫面 `src/screens/`、`src/components/`、`src/composables/`**：只透過 `useDocument()` 讀寫資料，用 `useAccess()` 登入和登出，數字都向領域核心要，自己只負責排版和單位。`#/` 是批次，`#/start/:id` 是先選好那份配方的批次畫面，`#/recipes` 是配方清單，`#/recipes/new` 是新增配方，`#/recipes/:id` 是編輯配方；還沒登入時一律是密碼畫面。
 
 **網頁快取 `src/pwa/`** 讓網頁離線也能開啟：`sw.js` 是 service worker，`plugin.js` 在建置時填入檔案清單和版本，`register.js` 讓開著的網頁換到新版。
 
@@ -58,7 +58,7 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - 來不及時建議的時間用 `soonestTarget`，取到 5 分鐘並留有餘裕，照著填才不會又來不及；`bakedAt` 是現在開工的準確時刻。
 - 待開工的批次 `startedAt` 是 `null`，也佔用唯一的批次位置；最早、建議、最晚開工時間、離開工還有多久，以及來不來得及（`status`、`message`）一律向 `startTimes(batch, now)` 要（`src/domain/startTimes.js`）。批次用的是按下開始當下的配方，所以待開工時 `saveRecipe` 會連同批次的配方副本一起更新，修改配方都要經過它。
 - 目前階段的調整量只用 `adjustStage` 改（`src/domain/countdown.js`），它負責「最多減到現在」、「超時後從現在起算」和「可以檢查了之後只移最長時間」。倒數的狀態和文字讀 `currentStage` 的 `timing`、`message`、`countsTo`，畫面不自己判斷。寫在句子裡的時刻用 `formatMoment`。
-- 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`；配方只存改過的部分（`recipe.stages`），編輯中的草稿則是完整的設定。折疊次數和時間都有上限，因為折疊幾次就會產生幾個階段。
+- 階段的預設時間、溫度和折疊次數只寫在 `src/domain/stages.js`，讀取一律用 `stageSettings(recipe)`，寫成一行摘要用 `stageSummary`；配方只存改過的部分（`recipe.stages`），編輯中的草稿則是完整的設定。折疊次數和時間都有上限，因為折疊幾次就會產生幾個階段。
 
 ## 測試
 
@@ -74,8 +74,8 @@ push 到 `main` 會測試網頁和資料服務，都通過才發布到 GitHub Pa
 - Vue 3 `<script setup>`、一般 JavaScript。能自己寫幾行解決的就不加套件。
 - 識別字用英文，沿用現有名稱：魯邦種 `levain`、總含水率 `hydration`、粉配比 `share`、配料 `addIns`、麵團總重 `doughWeight`、失重率 `lossRate`、批次 `batch`、階段 `stage`、基礎發酵 `bulk`、完成 `completion`、目標出爐時間 `targetAt`、預估出爐時間 `bakedAt`。
 - 顏色、字級、間距用 `src/styles/tokens.css` 的變數（主面板的大字和對話框的背景也是），深淺色在同一行用 `light-dark()` 定義。可以按的東西至少 `--tap` 高，會改到批次的按鈕彼此至少隔 `--space-3`。單獨顯示的重量和時間加上 `.figure`，寫在句子裡的照一般文字。
-- 外觀是「亞麻墨綠」：直角、沒有陰影，用細線和留白分區，裝飾只有主面板的金色細框和麵包照片。有主面板的畫面用 `ReadoutLayout`，沒有的用 `PhotoLayout`。
-- 有主面板的畫面，現在最該按的按鈕放在墨綠橫幅 `ActionBand` 裡，一個畫面只有一條；橫幅會改掉裡面的顏色變數，元件照常用 `--accent`、`--line` 就好。主面板換底色（`tone`）也是同樣的做法。
+- 外觀是「烘焙坊」：暖米白和深咖啡交替，按鈕是膠囊形（`--pill`），照片和輸入框是小圓角（`--radius`），沒有陰影，用細線和留白分區。裝飾只有照片，一律用 `BakeryPhoto`；主面板的照片要夠暗，字壓上去對比至少 4.5。有主面板的畫面用 `ReadoutLayout`，沒有的用 `PhotoLayout`。
+- 有主面板的畫面，現在最該按的按鈕放在深咖啡橫幅 `ActionBand` 裡，一個畫面只有一條。主面板、橫幅和導覽列都加上 `.on-dark`（`src/styles/base.css`），它會改掉裡面的顏色變數，元件照常用 `--accent`、`--line` 就好；主面板的 `tone` 只換底色。實心的 `primary` 按鈕只給最主要的動作，其他用外框。
 - 標題、名稱和主要按鈕用 `--font-heading`，內文用裝置的字型。標題字型只有常用字，畫面多了新的字以後執行 `tools/fonts.py`，沒有的字會用裝置的字型顯示。數字的寬度在字型檔裡已經調成一樣，不必再加 `tabular-nums`。
 - 有還沒儲存的輸入時，離開前用 `confirmLeave` 先問。正在儲存的用 `settled` 交給它，等有結果再決定要不要問。存好後才換畫面的動作，要先確認使用者還在原來的畫面。
 - 編輯配方途中登入失效時，編輯畫面會收掉，輸入由 `useKeptInput` 留在記憶體，登入後接回去。

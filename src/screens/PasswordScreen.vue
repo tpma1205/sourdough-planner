@@ -61,7 +61,7 @@ async function confirmReplacing({ recipes, batch }) {
 </script>
 
 <template>
-  <PhotoLayout class="screen">
+  <PhotoLayout photo="loaf" class="screen">
     <main>
       <p class="brand">酸種排程</p>
 
@@ -99,7 +99,7 @@ async function confirmReplacing({ recipes, batch }) {
         </div>
 
         <p v-if="message" id="password-problem" class="problem" role="alert">{{ message }}</p>
-        <ActionButton type="submit" :disabled="isBusy">{{ texts.action }}</ActionButton>
+        <ActionButton type="submit" arrow :disabled="isBusy">{{ texts.action }}</ActionButton>
       </form>
     </main>
   </PhotoLayout>
@@ -109,7 +109,7 @@ async function confirmReplacing({ recipes, batch }) {
 .screen { --nav-height: 0px; } /* 還沒登入時沒有導覽列 */
 main, form { display: grid; gap: var(--space-3); }
 main { padding-bottom: env(safe-area-inset-bottom); }
-.brand { color: var(--ink-soft); font-family: var(--font-heading); letter-spacing: 0.42em; }
+.brand { color: var(--ink-soft); font-family: var(--font-heading); letter-spacing: 0.3em; }
 h1 { font-size: var(--text-heading); letter-spacing: 0.04em; }
 .input { width: 100%; margin: var(--space-2) 0; }
 .visible { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); }

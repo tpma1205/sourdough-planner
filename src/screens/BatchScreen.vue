@@ -13,6 +13,8 @@ import BatchRunning from '../components/BatchRunning.vue'
 import BatchScheduled from '../components/BatchScheduled.vue'
 import BatchStart from '../components/BatchStart.vue'
 
+defineProps({ recipeId: { type: String, default: null } }) // 從配方清單帶過來、要開始的配方
+
 const { doc, update } = useDocument()
 const { now, tick } = useNow()
 const askUndo = useConfirm()
@@ -76,7 +78,7 @@ async function undo() {
 </script>
 
 <template>
-  <BatchStart v-if="status === 'none'" :recipes="doc.recipes" :now="now" @start="start" @schedule="schedule" />
+  <BatchStart v-if="status === 'none'" :recipes="doc.recipes" :recipe-id="recipeId" :now="now" @start="start" @schedule="schedule" />
   <BatchScheduled v-else-if="status === 'scheduled'" :batch="doc.batch" :now="now" @start="startScheduled" @cancel="cancel" />
   <BatchRunning
     v-else-if="status === 'running'" :key="doc.batch.startedAt" :batch="doc.batch" :now="now" :saving="saving"

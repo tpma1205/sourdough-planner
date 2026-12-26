@@ -53,7 +53,7 @@ const rows = computed(() => [
       <p v-if="times.status === 'tooEarly'" class="early">
         還沒到最早開工時間，現在開工會提早到{{ formatMoment(times.bakedAt, now) }} 出爐。
       </p>
-      <ActionButton @click="emit('start')">開始</ActionButton>
+      <ActionButton arrow @click="emit('start')">開始</ActionButton>
     </StartIngredients>
 
     <section>
@@ -74,7 +74,6 @@ const rows = computed(() => [
 
 <style scoped>
 h1 { font-size: var(--text-stage); letter-spacing: 0.08em; }
-h1, .fact, .readout { text-align: center; }
 .fact { margin-top: var(--space-2); }
 
 .readout { margin: var(--space-4) 0; }

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   copyRecipe, currentStage, draftProblems, endBatch, foldTimeWarning, initialDocument, recipeFromDraft, sampleRecipe,
-  saveRecipe, stageSettings, startBatch, startDraft,
+  saveRecipe, stageSettings, stageSummary, startBatch, startDraft,
 } from './index.js'
 
 test('配方沒有存流程設定時用規格的預設值', () => {
@@ -142,4 +142,17 @@ test('複製配方時一併複製流程設定，之後各改各的', () => {
   const changed = saveRecipe(copied, edited((stages) => { stages.foldRest.count = 6 }, copied.recipes[1]))
 
   expect(changed.recipes.map((recipe) => stageSettings(recipe).foldRest.count)).toEqual([2, 6])
+})
+
+test('每個階段的設定寫成一行：時間範圍、次數和溫度', () => {
+  const summaries = Object.entries(stageSettings(sampleRecipe())).map(([stage, settings]) => stageSummary(stage, settings))
+
+  expect(summaries).toEqual([
+    '60 分', '30 分', '30 分・4 次', '4–5 小時・24–28°C', '20–30 分', '12–16 小時・4°C', '20 分・250°C', '20 分・230°C', '至少 60 分',
+  ])
+})
+
+test('一行的設定：最短和最長一樣時只寫一次，還空著的寫 —', () => {
+  expect(stageSummary('benchRest', { minMinutes: 30, maxMinutes: 30 })).toBe('30 分')
+  expect(stageSummary('coldProof', { minMinutes: NaN, maxMinutes: 960, temperature: NaN })).toBe('—–16 小時・—°C')
 })

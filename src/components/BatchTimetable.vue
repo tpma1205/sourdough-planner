@@ -88,7 +88,7 @@ dl div + div, dl div + div .figure { color: var(--warn); }
 h3 {
   margin: 0;
   padding: var(--space-3) 0 var(--space-2);
-  border-top: 1px solid var(--gold);
+  border-top: 1px solid var(--line);
   font-size: var(--text-note);
   font-weight: 600;
 }
@@ -103,7 +103,8 @@ li {
 }
 .range { display: block; font-weight: 400; }
 .done, .done .figure { color: var(--ink-soft); }
-/* 目前階段墊一條亞麻底，左右各多出一點，字仍對齊 */
-.current { margin: 0 -12px; padding-inline: 12px; background: var(--panel); font-weight: 600; }
+/* 目前階段墊一條底色，左右各多出一點，字仍對齊 */
+.current { margin: 0 -12px; padding-inline: 12px; border-color: transparent; border-radius: var(--radius); background: var(--wash); font-weight: 600; }
+.current + li { border-color: transparent; }
 .current .status { color: var(--accent); }
 </style>
