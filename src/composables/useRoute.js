@@ -1,5 +1,6 @@
 // 用網址的 # 切換畫面：重新整理會留在原畫面，GitHub Pages 也不必另外設定轉址。
 //   #/             批次（首頁）
+//   #/start/:id    批次，先選好這份配方
 //   #/recipes      配方清單
 //   #/recipes/new  新增配方
 //   #/recipes/:id  單一配方
@@ -29,6 +30,7 @@ addEventListener('hashchange', async ({ oldURL, newURL }) => {
 
 const route = computed(() => {
   const [section, recipeId] = hash.value.replace(/^#\/?/, '').split('/')
+  if (section === 'start') return { screen: 'batch', recipeId }
   if (section !== 'recipes') return { screen: 'batch' }
   return recipeId ? { screen: 'recipe', recipeId } : { screen: 'recipes' }
 })

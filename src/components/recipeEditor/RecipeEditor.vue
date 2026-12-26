@@ -4,10 +4,11 @@
 import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue'
 import {
   PART_NAMES, calculateRecipe, clashingParts, draftProblems, editedParts, formatPercent, markSaved, receiveRecipe,
-  recipeFromDraft, saveRecipe, startEditing,
+  recipeFromDraft, removeRecipe, saveRecipe, startEditing,
 } from '../../domain/index.js'
 import { useAccess } from '../../sync/useAccess.js'
 import { useDocument } from '../../sync/useDocument.js'
+import { useConfirm } from '../../composables/useConfirm.js'
 import { useKeptInput } from '../../composables/useKeptInput.js'
 import { confirmLeave } from '../../composables/useRoute.js'
 import ActionBand from '../ActionBand.vue'
@@ -56,10 +57,11 @@ watch(() => props.recipe, (latest) => {
 const clashes = computed(() => clashingParts(editing.value).map((part) => PART_NAMES[part]))
 
 const isDeleted = computed(() => !props.recipe)
-const isUnsaved = computed(() => editedParts(editing.value).length > 0 || isDeleted.value)
+const isRemoved = ref(false) // 在這裡刪除的，沒有要留的輸入
+const isUnsaved = computed(() => !isRemoved.value && (editedParts(editing.value).length > 0 || isDeleted.value))
 watch(isUnsaved, (unsaved) => emit('unsaved', unsaved))
 
-let lastSave = null // 最近一次儲存，有結果時完成
+let lastSave = null // 最近一次儲存或刪除，有結果時完成
 confirmLeave(() => isUnsaved.value, { settled: () => lastSave })
 
 let hasLeft = false
@@ -97,10 +99,28 @@ async function store() {
   // 已經離開的不再換畫面；存檔時又改了別的就先留著，下次儲存再換
   if (props.isNew && !hasLeft && !isUnsaved.value) location.replace(`#/recipes/${recipe.id}`)
 }
+
+const ask = useConfirm()
+async function confirmRemove() {
+  const confirmed = await ask({
+    title: `要刪除「${props.recipe.name}」嗎？`, text: '刪除後無法復原。', cancel: '保留配方', action: '刪除配方',
+  })
+  if (confirmed && !saving.value) lastSave = remove()
+}
+
+async function remove() {
+  const own = location.hash
+  saving.value = true
+  const removed = await update((doc) => removeRecipe(doc, props.recipeId))
+  saving.value = false
+  if (!removed) return
+  isRemoved.value = true
+  if (location.hash === own) location.replace('#/recipes') // 等待時沒有去別的地方，才回到清單
+}
 </script>
 
 <template>
-  <ReadoutLayout pinned>
+  <ReadoutLayout pinned photo="pans">
     <template #panel>
       <h1>{{ draft.recipe.name }}</h1>
       <p class="hydration">
@@ -119,6 +139,10 @@ async function store() {
       <WeightsSection v-model="draft" :result="result" :problems-of="problemsOf" />
       <StagesSection v-model="draft" :problems-of="problemsOf" />
 
+      <div v-if="!isNew && !isDeleted">
+        <ActionButton variant="danger" :disabled="saving" @click="confirmRemove">刪除配方</ActionButton>
+      </div>
+
       <ActionBand class="save">
         <p role="status" :class="{ problem: problems.length }">{{ status }}</p>
         <ActionButton type="submit" :disabled="!canSave">儲存</ActionButton>
@@ -133,7 +157,7 @@ form :deep(h2) { margin-bottom: var(--space-2); }
 
 /* 手機：主面板釘在頂端，往下改材料時仍看得到總含水率，所以排成矮矮的一條，名稱只留一行 */
 h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hydration { color: var(--ink-soft); font-size: var(--text-note); line-height: 1.3; text-align: center; }
+.hydration { color: var(--ink-soft); font-size: var(--text-note); line-height: 1.3; }
 .hydration span { display: block; }
 .hydration .readout-figure { font-size: var(--text-readout-pinned); }
 @media (max-width: 899px) {
@@ -153,17 +177,16 @@ h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   margin-bottom: calc(-1 * var(--space-5)); /* 捲到底時貼齊 */
   padding-block: var(--space-2);
 }
-.save::before { display: none; }
-.save button { flex: none; width: auto; min-height: var(--tap); min-width: 9rem; padding: 0 var(--space-3); font-size: var(--text-title); }
+.save button { flex: none; width: auto; min-height: var(--tap); min-width: 9rem; padding: 0 var(--space-3); font-size: var(--text-name); }
 
 /* 用鍵盤移動時，欄位不會被釘住的主面板和儲存列蓋住 */
 form :deep(:is(input, button)) { scroll-margin-block: calc(160px + var(--notice-height)) 160px; }
 
 @media (min-width: 900px) {
-  h1 { overflow: visible; font-size: var(--text-stage); white-space: normal; text-align: center; }
+  h1 { overflow: visible; font-size: var(--text-stage); white-space: normal; }
   .hydration { margin-top: var(--space-5); font-size: var(--text-title); }
   .hydration .readout-figure { margin-bottom: var(--space-3); font-size: var(--text-readout); }
-  .main-hydration { margin-top: var(--space-1); text-align: center; }
+  .main-hydration { margin-top: var(--space-1); }
   .save { bottom: 0; }
 }
 </style>

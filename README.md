@@ -49,8 +49,12 @@
 
 ## 字型和照片
 
-- 標題的中文字型是 [Noto Serif TC](https://github.com/google/fonts/tree/main/ofl/notoseriftc)，數字是 [Libre Caslon Text](https://github.com/google/fonts/tree/main/ofl/librecaslontext) 和 [Libre Caslon Display](https://github.com/google/fonts/tree/main/ofl/librecaslondisplay)。三個都是 SIL Open Font License 1.1，授權全文和字型檔一起放在 `src/assets/fonts/`。檔案只留下用得到的字，由 `tools/fonts.py` 產生。
-- 麵包照片取自 [WordPress Photo Directory](https://wordpress.org/photos/photo/576654da75/)，Mary Jane Duford 拍攝，CC0，裁切並縮小過。
+- 標題的中文字型是 [Noto Serif TC](https://github.com/google/fonts/tree/main/ofl/notoseriftc)，英文和數字是 [Playfair Display](https://github.com/google/fonts/tree/main/ofl/playfairdisplay)。兩個都是 SIL Open Font License 1.1，授權全文和字型檔一起放在 `src/assets/fonts/`。檔案只留下用得到的字，由 `tools/fonts.py` 產生。
+- 照片都取自 WordPress Photo Directory，CC0，裁切、縮小並調成同一種暖色調，放在 `src/assets/photos/`：
+  - `crust.webp`：[Alina Kakshapati](https://wordpress.org/photos/photo/96468a2130/)
+  - `loaf.webp`：[Mary Jane Duford](https://wordpress.org/photos/photo/576654da75/)
+  - `dough.webp`：[Tawhid Sadman](https://wordpress.org/photos/photo/99169d2662/)
+  - `pans.webp`：[Roy Tanck](https://wordpress.org/photos/photo/7686351746/)
 
 ## 開發
 

@@ -37,7 +37,8 @@ function onClose() {
 dialog {
   width: min(400px, calc(100% - 2 * var(--space-4)));
   padding: var(--space-4);
-  border: 1px solid var(--gold);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
 }

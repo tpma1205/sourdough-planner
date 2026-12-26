@@ -61,6 +61,7 @@ async function confirmAbandon() {
 <template>
   <ReadoutLayout :tone="stage.timing === 'ready' ? 'check' : stage.timing">
     <template #panel>
+      <StageProgress v-bind="progress" />
       <h1>{{ stage.name }}</h1>
       <p v-if="stage.fold" class="soft">第 {{ stage.fold.number }} 次，共 {{ stage.fold.total }} 次</p>
 
@@ -74,7 +75,6 @@ async function confirmAbandon() {
         <span class="message" role="status">{{ stage.message }}</span><template v-if="countsUntil">，{{ countsUntil }}</template>
       </p>
 
-      <StageProgress v-bind="progress" />
       <div class="corrections">
         <ActionButton variant="quiet" :disabled="stage.remaining <= 0" @click="emit('adjust', -5)">減 5 分鐘</ActionButton>
         <ActionButton variant="quiet" @click="emit('adjust', 5)">加 5 分鐘</ActionButton>
@@ -93,7 +93,7 @@ async function confirmAbandon() {
             <template v-for="(fact, index) in facts" :key="fact"><template v-if="index">，</template><span>{{ fact }}</span></template>
           </p>
         </div>
-        <ActionButton class="complete" @click="emit('complete')">完成</ActionButton>
+        <ActionButton class="complete" arrow @click="emit('complete')">完成</ActionButton>
         <p class="saving" role="status">{{ savingText }}</p>
       </section>
     </template>
@@ -116,12 +116,11 @@ async function confirmAbandon() {
 </template>
 
 <style scoped>
-h1, .soft, .label { text-align: center; }
-h1 { font-size: var(--text-stage); letter-spacing: 0.08em; }
+h1 { margin-top: var(--space-2); font-size: var(--text-stage); letter-spacing: 0.08em; }
 .soft { color: var(--ink-soft); }
 
 /* 倒數撐滿主面板的寬度；滿 1 小時多了一段，字縮小，滿 100 小時再小一點 */
-.readout-figure { margin: var(--space-3) 0; font-size: var(--text-clock); text-align: center; }
+.readout-figure { margin: var(--space-3) 0; font-size: var(--text-clock); }
 /* 行高還是一樣，字數改變時下面的按鈕才不會移位 */
 .readout-figure.long { font-size: var(--text-clock-long); line-height: calc(0.86 * var(--text-clock)); }
 .readout-figure.longer { font-size: var(--text-clock-longer); }
@@ -130,15 +129,16 @@ h1 { font-size: var(--text-stage); letter-spacing: 0.08em; }
 /* 和倒數加一行文字一樣高 */
 .big .message {
   color: var(--accent);
-  font: 500 var(--text-clock-message) var(--font-heading);
+  font: 400 var(--text-clock-message) var(--font-heading);
   line-height: calc(0.86 * var(--text-clock) + 2 * var(--space-3) + 1.5 * var(--text-label));
 }
 .corrections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 170px));
-  justify-content: center;
   gap: var(--space-3);
+  margin-top: var(--space-3);
 }
+.corrections button { padding-inline: var(--space-1); } /* 最窄的手機上也排成一行 */
 
 .action { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: var(--space-3); }
 .needed .figure { margin-left: var(--space-1); font-size: var(--text-title); }
@@ -155,10 +155,11 @@ h1 { font-size: var(--text-stage); letter-spacing: 0.08em; }
 @media (max-height: 720px) {
   .readout-figure { margin-block: var(--space-2); }
   .big .message { line-height: calc(0.86 * var(--text-clock) + 2 * var(--space-2) + 1.5 * var(--text-label)); }
-  .next { margin-top: calc(-1 * var(--space-2)); }
+  .corrections { margin-top: var(--space-2); }
+  .next { margin-block: calc(-1 * var(--space-2)); }
 }
 @media (min-width: 900px) {
-  .next { display: grid; grid-template-columns: 1fr minmax(200px, 48%); column-gap: var(--space-4); align-items: center; }
+  .next { padding-inline: var(--space-5); display: grid; grid-template-columns: 1fr minmax(200px, 48%); column-gap: var(--space-4); align-items: center; }
   .complete { grid-area: 1 / 2 / span 2; margin: 0; }
   .saving { justify-items: start; margin: 0; }
 }

@@ -1,5 +1,5 @@
 // 階段：流程固定，不能新增、刪除或調換，每份配方只能改時間、溫度和折疊次數。
-import { formatDuration } from './format.js'
+import { formatDuration, formatHours } from './format.js'
 import { MINUTE } from './time.js'
 
 // 規格的預設流程，時間是分鐘、溫度是 °C。
@@ -41,6 +41,25 @@ export const STAGE_SETTINGS = {
   minTemperature: { name: '最低溫度', type: 'temperature' },
   maxTemperature: { name: '最高溫度', type: 'temperature' },
   count: { name: '折疊次數', type: 'count' },
+}
+
+// 長的時間用小時輸入和顯示，其他用分鐘
+export const HOUR_STAGES = ['bulk', 'coldProof']
+
+// 一個階段的設定寫成一行，例如 12–16 小時・4°C。還空著的寫 —
+export function stageSummary(stage, settings) {
+  const { minutes, minMinutes = minutes, maxMinutes = minutes } = settings
+  const inHours = HOUR_STAGES.includes(stage)
+  const shown = (value) => (Number.isNaN(value) ? '—' : String(value))
+  const range = (from, to, format = shown) => [...new Set([from, to].map(format))].join('–')
+
+  const isOpenEnded = maxMinutes === undefined
+  const time = range(minMinutes, isOpenEnded ? minMinutes : maxMinutes, inHours ? formatHours : shown)
+  const texts = [`${isOpenEnded ? '至少 ' : ''}${time} ${inHours ? '小時' : '分'}`]
+  if ('count' in settings) texts.push(`${shown(settings.count)} 次`)
+  const temperature = temperatureOf(settings)
+  if (temperature) texts.push(`${range(temperature.min, temperature.max)}°C`)
+  return texts.join('・')
 }
 
 // 配方的流程設定。配方只存改過的部分（recipe.stages，形狀同上），其餘用預設值；

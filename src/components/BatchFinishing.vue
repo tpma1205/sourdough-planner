@@ -46,18 +46,17 @@ const problem = computed(() => (
       </div>
 
       <ActionBand>
-        <ActionButton type="submit" :disabled="problem !== null">結束批次</ActionButton>
+        <ActionButton type="submit" arrow :disabled="problem !== null">結束批次</ActionButton>
         <p class="note hint">結束後清掉這個批次，不留歷史。</p>
       </ActionBand>
     </form>
 
-    <ActionButton variant="quiet" @click="emit('undo')">復原上一次的完成</ActionButton>
+    <div><ActionButton variant="quiet" @click="emit('undo')">復原上一次的完成</ActionButton></div>
   </ReadoutLayout>
 </template>
 
 <style scoped>
 h1 { font-size: var(--text-stage); letter-spacing: 0.08em; }
-h1, .recipe { text-align: center; }
 .recipe { margin-top: var(--space-2); color: var(--ink-soft); }
 
 .weight {

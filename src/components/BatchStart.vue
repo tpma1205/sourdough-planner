@@ -16,19 +16,23 @@ import StartIngredients from './StartIngredients.vue'
 
 const props = defineProps({
   recipes: { type: Array, required: true },
+  recipeId: { type: String, default: null }, // 從配方清單帶過來的
   now: { type: Number, required: true },
 })
 const emit = defineEmits(['start', 'schedule']) // schedule 帶著配方 id 和目標出爐時間
 
 const MODES = { now: '現在開始', target: '指定出爐時間' }
 
-const chosenId = ref(null) // 沒選過時是第一份；選好的可能在別處刪掉，這時也改用第一份
-const recipe = computed(() => props.recipes.find(({ id }) => id === chosenId.value) ?? props.recipes[0])
+// 沒有選過或帶過來時是第一份；選好的可能在別處刪掉，這時也改用第一份
+const recipeOf = (chosen) => props.recipes.find(({ id }) => id === chosen) ?? props.recipes[0]
+const chosenId = ref(props.recipeId)
+watch(() => props.recipeId, (id) => { if (id) chosenId.value = id })
+const recipe = computed(() => recipeOf(chosenId.value))
 const doughWeight = computed(() => formatGrams(calculateRecipe(recipe.value).doughWeight))
 
 const mode = ref('now')
-// 選好的配方和還沒排定的目標出爐時間
-useUnsaved(() => recipe.value !== props.recipes[0] || mode.value === 'target')
+// 改選的配方和還沒排定的目標出爐時間。帶過來的配方寫在網址裡，重新載入也還在
+useUnsaved(() => recipe.value !== recipeOf(props.recipeId) || mode.value === 'target')
 const typedTarget = ref('')
 watch(mode, () => {
   if (!typedTarget.value) typedTarget.value = formatDateTime(defaultTarget(recipe.value, props.now))
@@ -91,12 +95,12 @@ const readout = computed(() => {
     </template>
 
     <StartIngredients v-if="mode === 'now'" :recipe="recipe">
-      <ActionButton @click="emit('start', recipe.id)">現在開始</ActionButton>
+      <ActionButton arrow @click="emit('start', recipe.id)">現在開始</ActionButton>
     </StartIngredients>
 
     <template v-else>
       <ActionBand>
-        <ActionButton :disabled="!times || tooLate" @click="emit('schedule', recipe.id, targetAt)">排定</ActionButton>
+        <ActionButton arrow :disabled="!times || tooLate" @click="emit('schedule', recipe.id, targetAt)">排定</ActionButton>
         <p v-if="tooLate" class="note hint">來不及在目標時間出爐。目標出爐時間改成{{ formatMoment(times.soonestTarget, now) }} 或更晚，就能排定。</p>
         <p v-else class="note hint">排定後不會自己開工，按下「開始」才算。</p>
       </ActionBand>
@@ -109,7 +113,7 @@ const readout = computed(() => {
 </template>
 
 <style scoped>
-h1 { font-size: var(--text-stage); letter-spacing: 0.08em; text-align: center; }
+h1 { font-size: var(--text-stage); letter-spacing: 0.08em; }
 
 .field { display: block; margin-top: var(--space-2); }
 .field .summary { float: right; margin: 0; }
@@ -118,16 +122,15 @@ h1 { font-size: var(--text-stage); letter-spacing: 0.08em; text-align: center; }
   width: 100%;
   min-width: 0;
   margin-top: var(--space-1);
-  font-weight: 600;
+  font-weight: 500;
 }
 .field input { appearance: none; font-size: var(--text-datetime); } /* iPhone 的日期時間欄位預設會比容器寬 */
 .summary { margin-top: var(--space-2); color: var(--ink-soft); }
 
 .modes { margin-top: var(--space-2); }
 
-.readout { margin: var(--space-3) 0 var(--space-2); text-align: center; }
+.readout { margin: var(--space-4) 0 var(--space-2); }
 .readout .readout-figure { margin-top: var(--space-2); font-size: var(--text-clock-compact); }
-.readout ~ .summary { text-align: center; }
 .day { font-weight: 600; }
 
 h2 { margin-bottom: var(--space-2); }

@@ -29,11 +29,11 @@ span {
   place-items: center;
   min-height: calc(var(--tap) + 1px);
   margin-bottom: -1px; /* 選中的粗線蓋在底線上 */
-  border-block: 3px solid transparent;
+  border-block: 2px solid transparent;
   color: var(--ink-soft);
   letter-spacing: 0.06em;
 }
-input:checked + span { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
+input:checked + span { border-bottom-color: var(--accent); color: var(--accent); font-weight: 500; }
 input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 label:has(:disabled) { cursor: default; }
 label:has(:disabled) span { opacity: 0.8; }

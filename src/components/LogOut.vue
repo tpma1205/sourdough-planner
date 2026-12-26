@@ -2,7 +2,6 @@
 // 登出這台裝置。資料留在資料服務上，所以只需要簡單確認。
 import { useConfirm } from '../composables/useConfirm.js'
 import { useAccess } from '../sync/useAccess.js'
-import ActionButton from './ActionButton.vue'
 
 const { message, logOut } = useAccess()
 const ask = useConfirm()
@@ -20,12 +19,13 @@ async function confirmLogOut() {
 
 <template>
   <section>
-    <ActionButton variant="quiet" @click="confirmLogOut">登出這台裝置</ActionButton>
+    <button type="button" class="text-link" @click="confirmLogOut">登出這台裝置</button>
     <p v-if="message" class="problem" role="alert">{{ message }}</p>
   </section>
 </template>
 
 <style scoped>
 section { margin-top: var(--space-5); }
+.text-link { color: var(--ink-soft); font-weight: 400; }
 .problem { margin-top: var(--space-2); }
 </style>
